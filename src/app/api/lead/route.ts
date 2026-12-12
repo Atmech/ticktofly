@@ -21,8 +21,12 @@ export async function POST(request: NextRequest) {
       callTime
     } = body;
 
+    const hotel = body.service === "hotel";
+    if (hotel && (!Number.isInteger(body.rooms) || body.rooms < 1 || !departureDate || !returnDate || returnDate <= departureDate)) {
+      return NextResponse.json({ error: "Invalid stay details" }, { status: 400 });
+    }
     // Validate required fields
-    if (!origin || !destination || !phone) {
+    if ((!hotel && !origin) || !destination || !phone) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
@@ -230,18 +234,32 @@ This lead was submitted through the TickToFly website contact form.
 Please follow up as soon as possible.
     `.trim();
 
+    const hotelText = [
+      "Hotel enquiry", destination,
+      "Check-in: " + formatDate(departureDate),
+      "Check-out: " + formatDate(returnDate),
+      "Rooms: " + body.rooms,
+      "Adults: " + adults,
+      "Children: " + children + (children ? " (ages " + childAges.join(", ") + ")" : ""),
+      "Infants: " + infants,
+      "Name: " + name,
+      "Phone: " + phone,
+      "Email: " + (email || "Not provided"),
+      "Preferred call time: " + callTime,
+    ].join("\n");
+
     // Send email
     await transporter.sendMail({
       from: `"TickToFly Lead" <${process.env.EMAIL_USER}>`,
       to: "info@ticktofly.com",
-      subject: `New Lead: ${origin} → ${destination}`,
-      text: emailText,
-      html: emailHtml,
+      subject: hotel ? `Hotel enquiry: ${destination}` : `New Lead: ${origin} → ${destination}`,
+      text: hotel ? hotelText : emailText,
+      html: hotel ? undefined : emailHtml,
     });
 
     console.log("✅ Lead email sent successfully");
     console.log(`Customer: ${name || "Not provided"}`);
-    console.log(`From: ${origin} → To: ${destination}`);
+    console.log(hotel ? `Hotel: ${destination}` : `From: ${origin} → To: ${destination}`);
     console.log(`Contact: ${phone}`);
 
     return NextResponse.json(
