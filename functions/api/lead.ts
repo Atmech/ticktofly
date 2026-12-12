@@ -1,11 +1,25 @@
-import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 
-export async function POST(request: NextRequest) {
+// Cloudflare Pages Function, served at POST /api/lead.
+type Env = {
+  EMAIL_HOST?: string;
+  EMAIL_PORT?: string;
+  EMAIL_USER?: string;
+  EMAIL_PASSWORD?: string;
+};
+
+export async function onRequestPost({
+  request,
+  env,
+}: {
+  request: Request;
+  env: Env;
+}) {
   try {
-    const body = await request.json();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const body = (await request.json()) as any;
     const bad = () =>
-      NextResponse.json(
+      Response.json(
         { error: "Check your contact and travel details" },
         { status: 400 },
       );
@@ -74,9 +88,9 @@ export async function POST(request: NextRequest) {
       return bad();
 
     // Check if email credentials are configured
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
-      console.error("Email credentials not configured in .env.local");
-      return NextResponse.json(
+    if (!env.EMAIL_USER || !env.EMAIL_PASSWORD) {
+      console.error("Email credentials not configured");
+      return Response.json(
         { error: "Email service not configured" },
         { status: 500 },
       );
@@ -84,12 +98,12 @@ export async function POST(request: NextRequest) {
 
     // Create transporter with Zoho SSL settings (port 465)
     const transporter = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST || "smtp.zoho.com",
-      port: parseInt(process.env.EMAIL_PORT || "465"),
+      host: env.EMAIL_HOST || "smtp.zoho.com",
+      port: parseInt(env.EMAIL_PORT || "465"),
       secure: true, // SSL connection for port 465
       auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD,
+        user: env.EMAIL_USER,
+        pass: env.EMAIL_PASSWORD,
       },
     });
 
@@ -160,16 +174,17 @@ export async function POST(request: NextRequest) {
     ${rows.map(([label, value]) => `<tr><th style="text-align:left;padding:8px;color:#47618a">${label}</th><td style="white-space:pre-wrap;overflow-wrap:anywhere">${escape(value)}</td></tr>`).join("")}
     </table></div>`;
     const result = await transporter.sendMail({
-      from: `"TickToFly Lead" <${process.env.EMAIL_USER}>`,
+      from: `"TickToFly Lead" <${env.EMAIL_USER}>`,
       to: "info@ticktofly.com",
       subject: `[${reference}] ${method} enquiry · ${title}`,
       text: [reference, title, ...rows.map((row) => row.join(": "))].join("\n"),
       html,
     });
     if (!result.accepted.length) throw new Error("Message not accepted");
-    return NextResponse.json({ success: true, reference });
-  } catch {
-    return NextResponse.json(
+    return Response.json({ success: true, reference });
+  } catch (error) {
+    console.error("Lead email failed", error);
+    return Response.json(
       { error: "Unable to send enquiry" },
       { status: 500 },
     );
