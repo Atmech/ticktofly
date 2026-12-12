@@ -1,3 +1,5 @@
+import worldAirports from "./worldAirports.json";
+
 export interface GlobalAirport {
     code: string;
     name: string;
@@ -79,6 +81,40 @@ export const GLOBAL_AIRPORTS: GlobalAirport[] = [
     { code: "BLR", name: "Kempegowda International", city: "Bengaluru", country: "India" },
     { code: "CCU", name: "Netaji Subhas Chandra Bose International", city: "Kolkata", country: "India" },
     { code: "HYD", name: "Rajiv Gandhi International", city: "Hyderabad", country: "India" },
+    { code: "MAA", name: "Chennai International", city: "Chennai", country: "India" },
+    { code: "AMD", name: "Sardar Vallabhbhai Patel International", city: "Ahmedabad", country: "India" },
+    { code: "PNQ", name: "Pune Airport", city: "Pune", country: "India" },
+    { code: "GOI", name: "Dabolim Airport", city: "Goa", country: "India" },
+    { code: "GOX", name: "Manohar International", city: "Goa", country: "India" },
+    { code: "COK", name: "Cochin International", city: "Kochi", country: "India" },
+    { code: "TRV", name: "Thiruvananthapuram International", city: "Thiruvananthapuram", country: "India" },
+    { code: "CCJ", name: "Calicut International", city: "Kozhikode", country: "India" },
+    { code: "CNN", name: "Kannur International", city: "Kannur", country: "India" },
+    { code: "JAI", name: "Jaipur International", city: "Jaipur", country: "India" },
+    { code: "LKO", name: "Chaudhary Charan Singh International", city: "Lucknow", country: "India" },
+    { code: "VNS", name: "Lal Bahadur Shastri International", city: "Varanasi", country: "India" },
+    { code: "ATQ", name: "Sri Guru Ram Dass Jee International", city: "Amritsar", country: "India" },
+    { code: "IXC", name: "Chandigarh Airport", city: "Chandigarh", country: "India" },
+    { code: "SXR", name: "Srinagar Airport", city: "Srinagar", country: "India" },
+    { code: "IXL", name: "Leh Airport", city: "Leh", country: "India" },
+    { code: "DED", name: "Dehradun Airport", city: "Dehradun", country: "India" },
+    { code: "IXB", name: "Bagdogra Airport", city: "Bagdogra", country: "India" },
+    { code: "GAU", name: "Lokpriya Gopinath Bordoloi International", city: "Guwahati", country: "India" },
+    { code: "BBI", name: "Biju Patnaik International", city: "Bhubaneswar", country: "India" },
+    { code: "PAT", name: "Jay Prakash Narayan Airport", city: "Patna", country: "India" },
+    { code: "RPR", name: "Swami Vivekananda Airport", city: "Raipur", country: "India" },
+    { code: "IDR", name: "Devi Ahilya Bai Holkar Airport", city: "Indore", country: "India" },
+    { code: "NAG", name: "Dr. Babasaheb Ambedkar International", city: "Nagpur", country: "India" },
+    { code: "STV", name: "Surat Airport", city: "Surat", country: "India" },
+    { code: "UDR", name: "Maharana Pratap Airport", city: "Udaipur", country: "India" },
+    { code: "JDH", name: "Jodhpur Airport", city: "Jodhpur", country: "India" },
+    { code: "IXE", name: "Mangaluru International", city: "Mangaluru", country: "India" },
+    { code: "CJB", name: "Coimbatore International", city: "Coimbatore", country: "India" },
+    { code: "TRZ", name: "Tiruchirappalli International", city: "Tiruchirappalli", country: "India" },
+    { code: "IXM", name: "Madurai Airport", city: "Madurai", country: "India" },
+    { code: "VTZ", name: "Visakhapatnam Airport", city: "Visakhapatnam", country: "India" },
+    { code: "VGA", name: "Vijayawada Airport", city: "Vijayawada", country: "India" },
+    { code: "IXZ", name: "Veer Savarkar International", city: "Port Blair", country: "India" },
     { code: "DPS", name: "Ngurah Rai International", city: "Denpasar", country: "Indonesia" },
     { code: "CGK", name: "Soekarno-Hatta International", city: "Jakarta", country: "Indonesia" },
     { code: "SYD", name: "Sydney Kingsford Smith", city: "Sydney", country: "Australia" },
@@ -127,6 +163,8 @@ export const GLOBAL_AIRPORTS: GlobalAirport[] = [
     { code: "MBJ", name: "Sangster International", city: "Montego Bay", country: "Jamaica" },
     { code: "PUJ", name: "Punta Cana International", city: "Punta Cana", country: "Dominican Republic" },
     { code: "AUA", name: "Queen Beatrix International", city: "Oranjestad", country: "Aruba" },
-    { code: "SJU", name: "Luis Muñoz Marín International", city: "San Juan", country: "Puerto Rico" },
-    
+    // Additional scheduled-service airports from OurAirports (public domain).
+    // https://ourairports.com/data/ — snapshot imported 2026-12-12.
+    // Existing curated entries above take priority; codes are unique across both lists.
+    ...worldAirports,
 ];

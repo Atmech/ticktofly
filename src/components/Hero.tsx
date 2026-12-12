@@ -1,433 +1,561 @@
 "use client";
 
-import { useState } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useImperativeHandle,
+  type Ref,
+  type FormEvent,
+} from "react";
+import Image from "next/image";
+import { GLOBAL_AIRPORTS, type GlobalAirport } from "@/data/globalAirports";
+import Header, { Plane } from "./Header";
 import AirportAutocomplete from "./AirportAutocomplete";
 import DateRangePicker from "./DateRangePicker";
 import TravelersDropdown from "./TravelersDropdown";
-import { GLOBAL_AIRPORTS } from "@/data/globalAirports";
+import "./sky.css";
+import QuoteDesk, { blankContact } from "./QuoteDesk";
+import { normalizePhone } from "./ContactPhone";
 
-export default function Hero() {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    origin: "",
-    destination: "",
-    tripType: "oneway" as "roundtrip" | "oneway",
-    departureDate: "",
-    returnDate: "",
-    adults: 1,
-    children: 0,
-    childAges: [] as number[],
-    infants: 0,
-    cabinClass: "economy" as "economy" | "premium" | "business" | "first",
-    phone: "",
-    callTime: "",
+const icons = {
+  bed: "M2 19V5m0 10h20v4m-20-8h20v4M5 11V7h5v4m3 0V7h6v4",
+  pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  dates: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4",
+  people: "M16.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0ZM3 21q0-7 9-7t9 7",
+  swap: "M3 8h17l-4-4M21 16H4l4 4",
+  down: "m6 9 6 6 6-6",
+  arrow: "M5 19 19 5M6 5h13v13",
+};
+function Icon({ name }: { name: keyof typeof icons }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={icons[name]} />
+    </svg>
+  );
+}
+const airport = (code: string) =>
+  GLOBAL_AIRPORTS.find((place) => place.code === code)!;
+const city = (place: GlobalAirport) =>
+  (place.code === "DPS" ? "Bali" : place.city) + ", " + place.country;
+const dateLabel = (value: string) =>
+  value
+    ? new Date(value + "T12:00").toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+      })
+    : "";
+function localDate(date: Date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+type Panel = "From" | "To" | "Dates" | "Travellers" | "Quote";
+
+export interface BookingControls {
+  plan: (destination?: string, origin?: string) => void;
+}
+export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
+  const root = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [tripOpen, setTripOpen] = useState(false);
+  const trip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const hero = root.current;
+    if (!hero || !window.IntersectionObserver) return;
+    const watch = new IntersectionObserver(([entry]) => {
+      setCompact(entry.boundingClientRect.bottom <= 0);
+      hero.classList.toggle("offscreen", !entry.isIntersecting);
+    });
+    watch.observe(hero);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!tripOpen) return;
+    function outside(e: PointerEvent) {
+      if (!trip.current?.contains(e.target as Node)) setTripOpen(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [tripOpen]);
+  const [hotel, setHotel] = useState(false);
+  const [from, setFrom] = useState(airport("BOM"));
+  const [to, setTo] = useState(airport("HND"));
+  const [round, setRound] = useState(true);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [counts, setCounts] = useState({
+    Adults: 1,
+    Children: 0,
+    Infants: 0,
+    Rooms: 1,
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setSubmitStatus("idle");
-
+  const [ages, setAges] = useState<number[]>([]);
+  const [cabin, setCabin] = useState("economy");
+  const [panel, setPanel] = useState<Panel>("From");
+  const [visible, setVisible] = useState(false);
+  const [contact, setContact] = useState(blankContact);
+  const [reference, setReference] = useState("");
+  const [status, setStatus] = useState("idle");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const range = hotel || round;
+  const minEnd = new Date(start + "T12:00");
+  if (hotel) minEnd.setDate(minEnd.getDate() + 1);
+  const earliest = start ? localDate(minEnd) : localDate(new Date());
+  const dates = start
+    ? dateLabel(start) +
+      (range ? " – " + (end && end >= earliest ? dateLabel(end) : "…") : "")
+    : "Add dates";
+  const total = counts.Adults + counts.Children + counts.Infants;
+  const guests =
+    total +
+    (total === 1 ? " adult" : " travellers") +
+    (hotel
+      ? ", " + counts.Rooms + (counts.Rooms === 1 ? " room" : " rooms")
+      : "");
+  const title = hotel ? "Ready to" : "Ready for";
+  function plan(destination?: string, origin?: string) {
+    if (destination) {
+      const place = airport(destination);
+      if (origin) {
+        setHotel(false);
+        setFrom(airport(origin));
+      } else if (from.code === destination)
+        setFrom(
+          to.code === destination
+            ? airport(destination === "LHR" ? "JFK" : "LHR")
+            : to,
+        );
+      setTo(place);
+    }
+    root.current?.scrollIntoView({ block: "start" });
+    root.current
+      ?.querySelector<HTMLButtonElement>(".sky-tabs [aria-pressed=true]")
+      ?.focus({ preventScroll: true });
+  }
+  useImperativeHandle(ref, () => ({ plan }));
+  function open(next: Panel) {
+    setTripOpen(false);
+    setVisible(true);
+    setStatus("idle");
+    setPanel(next);
+    dialog.current?.showModal();
+    requestAnimationFrame(() =>
+      dialog.current
+        ?.querySelector<HTMLInputElement>("input")
+        ?.focus({ preventScroll: true }),
+    );
+  }
+  function search() {
+    if (!hotel && from.code === to.code) return open("To");
+    if (!start || start < localDate(new Date()) || (range && end < earliest))
+      return open("Dates");
+    open("Quote");
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === "sending") return;
+    const call = contact.method === "Call";
+    setStatus("sending");
     try {
       const response = await fetch("/api/lead", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: contact.name.trim(),
+          method: contact.method,
+          phone: call ? normalizePhone(contact.region, contact.phone) : "",
+          email: call ? "" : contact.email.trim(),
+          callTime: call ? contact.time : "",
+          timezone: call
+            ? Intl.DateTimeFormat().resolvedOptions().timeZone
+            : "",
+          notes: contact.notes.trim(),
+          flexible: contact.flexible,
+          service: hotel ? "hotel" : "flight",
+          origin: hotel ? "" : city(from) + " (" + from.code + ")",
+          destination: hotel ? city(to) : city(to) + " (" + to.code + ")",
+          tripType: range ? "roundtrip" : "oneway",
+          departureDate: start,
+          returnDate: range ? end : "",
+          adults: counts.Adults,
+          children: counts.Children,
+          infants: counts.Infants,
+          childAges: ages,
+          rooms: counts.Rooms,
+          cabinClass: cabin,
+        }),
       });
-
-      if (response.ok) {
-        setSubmitStatus("success");
-        setFormData({
-          name: "",
-          email: "",
-          origin: "",
-          destination: "",
-          tripType: "oneway",
-          departureDate: "",
-          returnDate: "",
-          adults: 1,
-          children: 0,
-          childAges: [],
-          infants: 0,
-          cabinClass: "economy",
-          phone: "",
-          callTime: "",
-        });
-      } else {
-        setSubmitStatus("error");
-      }
+      const result = await response.json();
+      if (!response.ok || !result.reference) throw new Error("No confirmation");
+      setReference(result.reference);
+      setStatus("sent");
+      dialog.current?.scrollTo(0, 0);
     } catch {
-      setSubmitStatus("error");
-    } finally {
-      setIsSubmitting(false);
+      setStatus("error");
     }
-  };
-
-  const cabinClassLabels = {
-    economy: "Economy",
-    premium: "Premium Economy",
-    business: "Business",
-    first: "First Class",
-  };
-
+  }
+  function field(
+    id: Panel,
+    label: string,
+    value: string,
+    icon: keyof typeof icons,
+  ) {
+    return (
+      <button
+        aria-haspopup="dialog"
+        className="sky-field"
+        data-field={id}
+        title={value}
+        onClick={() => open(id)}
+      >
+        <Icon name={icon} />
+        <span>
+          <small>{label}</small>
+          <strong key={value}>{value}</strong>
+        </span>
+        <Icon name="down" />
+      </button>
+    );
+  }
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
-      {/* Full-screen Private Jet Window Background */}
-      <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1540962351504-03099e0a754b?q=80&w=2574&auto=format&fit=crop')`,
-        }}
-      />
-      
-      {/* Gradient Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#051024]/90 via-[#051024]/70 to-[#051024]/50" />
-      
-      {/* Content */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 lg:px-20 py-16 lg:py-24">
-        <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
-          {/* Left Side - Text */}
-          <div className="flex-1 text-center lg:text-left animate-fade-in">
-            <h1 className="font-[family-name:var(--font-montserrat)] text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-white leading-[1.05] tracking-tight mb-6">
-              Elite Travel.
-              <br />
-              <span className="text-[#4d8aff]">Personal Service.</span>
+    <section
+      id="booking"
+      ref={root}
+      className={"sky" + (hotel ? " stay" : "")}
+      onPointerMove={(event) => {
+        if (event.pointerType !== "mouse") return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        stage.current?.style.setProperty(
+          "--bank",
+          (event.clientX / rect.width - 0.5) * 5 + "deg",
+        );
+        stage.current?.style.setProperty(
+          "--lift",
+          ((event.clientY - rect.top) / rect.height - 0.5) * 16 + "px",
+        );
+      }}
+      onPointerLeave={() => stage.current?.removeAttribute("style")}
+    >
+      {compact && (
+        <button className="compact-booking" onClick={() => plan()}>
+          {hotel ? <Icon name="bed" /> : <Plane />}
+          <strong>{hotel ? to.city : from.code + " → " + to.code}</strong>
+          <span>{dates}</span>
+          <span>{guests}</span>
+          <b>Edit search ↗</b>
+        </button>
+      )}
+      <div className="sky-inner">
+        <Header />
+        <div className="sky-stage" ref={stage}>
+          <div className="sky-copy">
+            <h1 key={title}>
+              <span>{title}</span>
+              <span>{hotel ? "check in?" : "takeoff?"}</span>
             </h1>
-            <p className="text-lg md:text-xl text-gray-200 font-normal leading-relaxed max-w-lg mx-auto lg:mx-0 mb-8">
-              Where Every Journey Becomes a Tailored Adventure. Our US-based
-              concierge team handles every detail—securing exclusive rates you
-              won&apos;t find online.
+            <p key={hotel ? city(to) : from.code + to.code}>
+              {hotel ? city(to) : from.code + " → " + to.code}
             </p>
-            <div className="hidden lg:flex items-center gap-6 text-gray-300 text-sm">
-              <div className="flex items-center gap-2">
-                <svg className="w-5 h-5 text-[#4d8aff]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>24/7 VIP Support</span>
+          </div>
+          <div className="sun" aria-hidden="true">
+            <div className="cloud far" />
+            <div className="model">
+              <div className="jet">
+                <Image
+                  unoptimized
+                  priority
+                  src="/jet.webp"
+                  alt=""
+                  width={1536}
+                  height={1024}
+                />
               </div>
-              <div className="flex items-center gap-2">
-                <svg className="w-5 h-5 text-[#4d8aff]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Hand-picked Deals</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg className="w-5 h-5 text-[#4d8aff]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Expert Consultants</span>
+              <div className="suite">
+                <Image
+                  unoptimized
+                  loading="eager"
+                  src="/suite.webp"
+                  alt=""
+                  width={1536}
+                  height={1024}
+                />
               </div>
             </div>
+            <div className="cloud near" />
           </div>
-
-          {/* Right Side - Form */}
-          <div className="w-full max-w-md lg:max-w-lg animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            <div className="bg-white/95 backdrop-blur-md p-8 rounded-2xl shadow-2xl border border-white/20">
-
-
-              {submitStatus === "success" ? (
-                <div className="text-center py-8">
-                  <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                  <h3 className="text-xl font-bold text-[#111318] mb-2">Thank You!</h3>
-                  <p className="text-gray-500">Our team will contact you shortly to plan your perfect journey.</p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-
-
-                  {/* Name Field */}
-                  <div className="flex flex-col gap-2">
-                    <label className="text-[10px] font-bold text-[#0f49bd] uppercase tracking-widest pl-1">
-                      Your Name
-                    </label>
-                    <div className="relative">
-                      <svg
-                        className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0f49bd]/60 pointer-events-none"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                        />
-                      </svg>
-                      <input
-                        type="text"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full pl-12 pr-4 py-3 rounded-lg border border-gray-200 focus:border-[#0f49bd]/50 focus:ring-2 focus:ring-[#0f49bd]/20 text-sm bg-gray-50/50 text-[#111318] transition-all outline-none placeholder:text-gray-400"
-                        placeholder="Enter your full name"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* Origin Field - Global Airports */}
-                  <AirportAutocomplete
-                    airports={GLOBAL_AIRPORTS}
-                    value={formData.origin}
-                    onChange={(value) => setFormData({ ...formData, origin: value })}
-                    placeholder="City or airport code"
-                    label="Flying From"
-                    required
-                  />
-
-                  {/* Destination Field - Global Airports */}
-                  <AirportAutocomplete
-                    airports={GLOBAL_AIRPORTS}
-                    value={formData.destination}
-                    onChange={(value) => setFormData({ ...formData, destination: value })}
-                    placeholder="Where do you wish to go?"
-                    label="Destination"
-                    required
-                  />
-
-                  {/* Date Range Picker */}
-                  <DateRangePicker
-                    departureDate={formData.departureDate}
-                    returnDate={formData.returnDate}
-                    onDepartureDateChange={(date) => setFormData({ ...formData, departureDate: date })}
-                    onReturnDateChange={(date) => setFormData({ ...formData, returnDate: date })}
-                    tripType={formData.tripType}
-                    onTripTypeChange={(type) => setFormData({ ...formData, tripType: type })}
-                  />
-
-                  {/* Travelers & Cabin Class Row */}
-                  <div className="grid grid-cols-2 gap-3">
-                    {/* Travelers Dropdown */}
-                    <TravelersDropdown
-                      adults={formData.adults}
-                      children={formData.children}
-                      childAges={formData.childAges}
-                      infants={formData.infants}
-                      onAdultsChange={(count) => setFormData({ ...formData, adults: count })}
-                      onChildrenChange={(count, ages) => setFormData({ ...formData, children: count, childAges: ages })}
-                      onInfantsChange={(count) => setFormData({ ...formData, infants: count })}
-                    />
-
-                    {/* Cabin Class */}
-                    <div className="flex flex-col gap-2">
-                      <label className="text-[10px] font-bold text-[#0f49bd] uppercase tracking-widest pl-1">
-                        Cabin Class
-                      </label>
-                      <div className="relative">
-                        <svg
-                          className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0f49bd]/60 pointer-events-none"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
-                          />
-                        </svg>
-                        <select
-                          value={formData.cabinClass}
-                          onChange={(e) => setFormData({ ...formData, cabinClass: e.target.value as typeof formData.cabinClass })}
-                          className="w-full pl-12 pr-4 py-3 rounded-lg border border-gray-200 focus:border-[#0f49bd]/50 focus:ring-2 focus:ring-[#0f49bd]/20 text-sm bg-gray-50/50 text-[#111318] transition-all outline-none appearance-none cursor-pointer"
-                          style={{
-                            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%230f49bd'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
-                            backgroundRepeat: 'no-repeat',
-                            backgroundPosition: 'right 0.75rem center',
-                            backgroundSize: '1rem'
+        </div>
+        <div className="console">
+          <div className="sky-tabs">
+            <button aria-pressed={!hotel} onClick={() => setHotel(false)}>
+              <Plane />
+              Flights
+            </button>
+            <button aria-pressed={hotel} onClick={() => setHotel(true)}>
+              <Icon name="bed" />
+              Hotels
+            </button>
+          </div>
+          <div className="sky-fields">
+            {!hotel && (
+              <>
+                <div
+                  className="trip"
+                  ref={trip}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget))
+                      setTripOpen(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setTripOpen(false);
+                      trip.current?.querySelector("button")?.focus();
+                    }
+                  }}
+                >
+                  <button
+                    aria-expanded={tripOpen}
+                    aria-label={
+                      "Trip type, " + (round ? "Round trip" : "One way")
+                    }
+                    onClick={() => setTripOpen(!tripOpen)}
+                  >
+                    {round ? "Round trip" : "One way"}
+                    <Icon name="down" />
+                  </button>
+                  {tripOpen && (
+                    <div className="trip-options">
+                      {["Round trip", "One way"].map((name, i) => (
+                        <button
+                          key={name}
+                          aria-pressed={round === (i === 0)}
+                          onClick={() => {
+                            setRound(i === 0);
+                            setTripOpen(false);
+                            trip.current?.querySelector("button")?.focus();
                           }}
                         >
-                          <option value="economy">{cabinClassLabels.economy}</option>
-                          <option value="premium">{cabinClassLabels.premium}</option>
-                          <option value="business">{cabinClassLabels.business}</option>
-                          <option value="first">{cabinClassLabels.first}</option>
-                        </select>
-                      </div>
+                          {name}
+                        </button>
+                      ))}
                     </div>
-                  </div>
-
-                  {/* Phone, Email & Call Time */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-2">
-                      <label className="text-[10px] font-bold text-[#0f49bd] uppercase tracking-widest pl-1">
-                        Phone Number
-                      </label>
-                      <div className="relative flex items-center">
-                        <svg
-                          className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0f49bd]/60"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                          />
-                        </svg>
-                        <span className="absolute left-12 top-1/2 -translate-y-1/2 text-base text-[#111318] font-medium">
-                          +1
-                        </span>
-                        <input
-                          type="tel"
-                          value={formData.phone}
-                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          className="w-full pl-[4.5rem] pr-4 py-4 rounded-lg border border-gray-200 focus:border-[#0f49bd]/50 focus:ring-2 focus:ring-[#0f49bd]/20 text-base bg-gray-50/50 text-[#111318] transition-all outline-none placeholder:text-gray-400"
-                          placeholder="(555) 000-0000"
-                          required
-                        />
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <label className="text-[10px] font-bold text-[#0f49bd] uppercase tracking-widest pl-1">
-                        Email <span className="text-gray-400 font-normal">(optional)</span>
-                      </label>
-                      <div className="relative">
-                        <svg
-                          className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0f49bd]/60 pointer-events-none"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                          />
-                        </svg>
-                        <input
-                          type="email"
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          className="w-full pl-12 pr-4 py-4 rounded-lg border border-gray-200 focus:border-[#0f49bd]/50 focus:ring-2 focus:ring-[#0f49bd]/20 text-base bg-gray-50/50 text-[#111318] transition-all outline-none placeholder:text-gray-400"
-                          placeholder="your@email.com"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Best Time to Call */}
-                  <div className="flex flex-col gap-2">
-                    <label className="text-[10px] font-bold text-[#0f49bd] uppercase tracking-widest pl-1">
-                      Best Time to Call
-                    </label>
-                    <div className="relative">
-                      <svg
-                        className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#0f49bd]/60 pointer-events-none z-10"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                      <select
-                        value={formData.callTime}
-                        onChange={(e) => setFormData({ ...formData, callTime: e.target.value })}
-                        className="w-full pl-12 pr-4 py-4 rounded-lg border border-gray-200 focus:border-[#0f49bd]/50 focus:ring-2 focus:ring-[#0f49bd]/20 text-base bg-gray-50/50 text-[#111318] transition-all outline-none appearance-none cursor-pointer"
-                        style={{
-                          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%230f49bd'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E")`,
-                          backgroundRepeat: 'no-repeat',
-                          backgroundPosition: 'right 1rem center',
-                          backgroundSize: '1.25rem'
-                        }}
-                      >
-                        <option value="" disabled>
-                          Select preference
-                        </option>
-                        <option value="morning">Morning (9AM - 12PM)</option>
-                        <option value="afternoon">Afternoon (12PM - 5PM)</option>
-                        <option value="evening">Evening (5PM - 8PM)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="mt-3 w-full bg-[#0f49bd] hover:bg-[#1a5cd9] disabled:bg-[#0f49bd]/70 text-white font-bold font-[family-name:var(--font-montserrat)] text-lg py-4 rounded-lg shadow-lg shadow-[#0f49bd]/30 hover:shadow-[#0f49bd]/50 transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                        </svg>
-                        <span>Sending...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Get My Flight Plan</span>
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                        </svg>
-                      </>
-                    )}
-                  </button>
-
-                  {submitStatus === "error" && (
-                    <p className="text-center text-sm text-red-500 mt-2">
-                      Something went wrong. Please try again or call us directly.
-                    </p>
                   )}
-
-                  <p className="text-center text-xs text-gray-400 mt-1">
-                    No commitment required. We respect your privacy.
-                  </p>
-
-                  {/* Bottom section: Concierge Online + Click to Call */}
-                  <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    {/* Concierge Online Indicator */}
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 w-2 rounded-full bg-green-400 animate-pulse-slow" />
-                      <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-                        Concierge Online
-                      </span>
-                    </div>
-                    {/* Click to Call */}
-                    <a
-                      href="tel:8882258864"
-                      className="flex items-center gap-2 text-[#0f49bd] hover:text-[#1a5cd9] transition-colors group"
-                    >
-                      <svg
-                        className="w-4 h-4 group-hover:animate-pulse"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                        />
-                      </svg>
-                      <span className="text-xs font-semibold">Or Call (888) 225-8864</span>
-                    </a>
-                  </div>
-                </form>
-              )}
-            </div>
+                </div>
+                <div className="origin">
+                  {field("From", "From", from.city, "pin")}
+                  <button
+                    className="swap"
+                    aria-label="Swap airports"
+                    onClick={() => {
+                      setFrom(to);
+                      setTo(from);
+                    }}
+                  >
+                    <Icon name="swap" />
+                  </button>
+                </div>
+              </>
+            )}
+            {field(
+              "To",
+              hotel ? "Where to?" : "To",
+              hotel ? city(to) : to.city,
+              "pin",
+            )}
+            {field(
+              "Dates",
+              hotel ? "Check-in – Check-out" : "Dates",
+              dates,
+              "dates",
+            )}
+            {field(
+              "Travellers",
+              hotel ? "Guests & rooms" : "Travellers",
+              guests,
+              "people",
+            )}
+            <button className="sky-cta" onClick={search}>
+              Search {hotel ? "hotels" : "flights"} <Icon name="arrow" />
+            </button>
           </div>
         </div>
       </div>
+      <dialog
+        ref={dialog}
+        data-panel={panel}
+        onClose={() => {
+          setVisible(false);
+          if (status === "sent") {
+            setContact(blankContact);
+            setStatus("idle");
+            setReference("");
+          }
+        }}
+        aria-labelledby="panel-title"
+        onCancel={(e) => {
+          if (status === "sending") e.preventDefault();
+        }}
+        onClick={(e) => {
+          if (e.target === dialog.current && status !== "sending")
+            dialog.current.close();
+        }}
+      >
+        <div className="sky-panel">
+          <button
+            className="close"
+            disabled={status === "sending"}
+            aria-label="Close"
+            onClick={() => dialog.current?.close()}
+          >
+            ×
+          </button>
+          {panel !== "Quote" && (
+            <h2 id="panel-title">
+              {hotel
+                ? {
+                    To: "Where to?",
+                    Dates: "Your stay",
+                    Travellers: "Guests & rooms",
+                    From: "From",
+                  }[panel]
+                : panel === "From"
+                  ? "Flying from"
+                  : panel === "To"
+                    ? "Flying to"
+                    : panel === "Dates"
+                      ? "Travel dates"
+                      : panel}
+            </h2>
+          )}
+          {visible && (panel === "From" || panel === "To") && (
+            <AirportAutocomplete
+              airports={GLOBAL_AIRPORTS}
+              citiesOnly={hotel}
+              exclude={
+                hotel ? undefined : panel === "From" ? to.code : from.code
+              }
+              onSelect={(place) => {
+                if (panel === "From") setFrom(place);
+                else setTo(place);
+                dialog.current?.close();
+              }}
+            />
+          )}
+          {visible && panel === "Dates" && (
+            <DateRangePicker
+              departureDate={start}
+              returnDate={range && end >= earliest ? end : ""}
+              onDepartureDateChange={setStart}
+              onReturnDateChange={setEnd}
+              tripType={range ? "roundtrip" : "oneway"}
+              hotel={hotel}
+              onDone={() => dialog.current?.close()}
+            />
+          )}
+          {panel === "Travellers" && (
+            <>
+              <TravelersDropdown
+                adults={counts.Adults}
+                childrenCount={counts.Children}
+                infants={counts.Infants}
+                childAges={ages}
+                onAdultsChange={(Adults) => setCounts({ ...counts, Adults })}
+                onChildrenChange={(Children, childAges) => {
+                  setCounts({ ...counts, Children });
+                  setAges(childAges);
+                }}
+                onInfantsChange={(Infants) => setCounts({ ...counts, Infants })}
+              />
+              {hotel && (
+                <div className="counter">
+                  Rooms
+                  <button
+                    aria-label="Remove room"
+                    disabled={counts.Rooms <= 1}
+                    onClick={() =>
+                      setCounts({ ...counts, Rooms: counts.Rooms - 1 })
+                    }
+                  >
+                    −
+                  </button>
+                  <b key={counts.Rooms}>{counts.Rooms}</b>
+                  <button
+                    aria-label="Add room"
+                    onClick={() =>
+                      setCounts({ ...counts, Rooms: counts.Rooms + 1 })
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+              )}
+              {!hotel && (
+                <fieldset className="cabins">
+                  <legend>Cabin class</legend>
+                  {Object.entries({
+                    economy: "Economy",
+                    premium: "Premium Economy",
+                    business: "Business",
+                    first: "First Class",
+                  }).map(([id, name]) => (
+                    <button
+                      key={id}
+                      aria-pressed={cabin === id}
+                      onClick={() => setCabin(id)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </fieldset>
+              )}
+              <button
+                className="sky-cta"
+                onClick={() => dialog.current?.close()}
+              >
+                Done
+              </button>
+            </>
+          )}
+          {visible && panel === "Quote" && (
+            <QuoteDesk
+              from={from}
+              to={to}
+              start={start}
+              end={range ? end : ""}
+              hotel={hotel}
+              guests={guests}
+              cabin={cabin}
+              group={total >= 5}
+              contact={contact}
+              change={setContact}
+              status={status}
+              reference={reference}
+              submit={submit}
+              close={() => dialog.current?.close()}
+              restart={() => {
+                dialog.current?.close();
+                setStart("");
+                setEnd("");
+                setCounts({ Adults: 1, Children: 0, Infants: 0, Rooms: 1 });
+                setAges([]);
+                setCabin("economy");
+                plan();
+              }}
+            />
+          )}
+        </div>
+      </dialog>
     </section>
   );
 }
