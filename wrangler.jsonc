@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ticktofly",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-01",
+  // nodemailer needs Node's net/tls APIs.
+  "compatibility_flags": ["nodejs_compat"]
+}
