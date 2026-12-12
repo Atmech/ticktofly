@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useRef, type FormEvent } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useImperativeHandle,
+  type Ref,
+  type FormEvent,
+} from "react";
 import Image from "next/image";
 import { GLOBAL_AIRPORTS, type GlobalAirport } from "@/data/globalAirports";
 import Header, { Plane } from "./Header";
@@ -35,7 +42,8 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 const airport = (code: string) =>
   GLOBAL_AIRPORTS.find((place) => place.code === code)!;
-const city = (place: GlobalAirport) => place.city + ", " + place.country;
+const city = (place: GlobalAirport) =>
+  (place.code === "DPS" ? "Bali" : place.city) + ", " + place.country;
 const dateLabel = (value: string) =>
   value
     ? new Date(value + "T12:00").toLocaleDateString("en-GB", {
@@ -52,7 +60,32 @@ function localDate(date: Date) {
 }
 type Panel = "From" | "To" | "Dates" | "Travellers" | "Quote";
 
-export default function Hero() {
+export interface BookingControls {
+  plan: (destination?: string, origin?: string) => void;
+}
+export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
+  const root = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [tripOpen, setTripOpen] = useState(false);
+  const trip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const hero = root.current;
+    if (!hero || !window.IntersectionObserver) return;
+    const watch = new IntersectionObserver(([entry]) => {
+      setCompact(entry.boundingClientRect.bottom <= 0);
+      hero.classList.toggle("offscreen", !entry.isIntersecting);
+    });
+    watch.observe(hero);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!tripOpen) return;
+    function outside(e: PointerEvent) {
+      if (!trip.current?.contains(e.target as Node)) setTripOpen(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [tripOpen]);
   const [hotel, setHotel] = useState(false);
   const [from, setFrom] = useState(airport("LHR"));
   const [to, setTo] = useState(airport("HND"));
@@ -88,7 +121,28 @@ export default function Hero() {
       ? ", " + counts.Rooms + (counts.Rooms === 1 ? " room" : " rooms")
       : "");
   const title = hotel ? "Ready to" : "Ready for";
+  function plan(destination?: string, origin?: string) {
+    if (destination) {
+      const place = airport(destination);
+      if (origin) {
+        setHotel(false);
+        setFrom(airport(origin));
+      } else if (from.code === destination)
+        setFrom(
+          to.code === destination
+            ? airport(destination === "LHR" ? "JFK" : "LHR")
+            : to,
+        );
+      setTo(place);
+    }
+    root.current?.scrollIntoView({ block: "start" });
+    root.current
+      ?.querySelector<HTMLButtonElement>(".sky-tabs [aria-pressed=true]")
+      ?.focus({ preventScroll: true });
+  }
+  useImperativeHandle(ref, () => ({ plan }));
   function open(next: Panel) {
+    setTripOpen(false);
     setVisible(true);
     setStatus("idle");
     setPanel(next);
@@ -139,7 +193,13 @@ export default function Hero() {
     icon: keyof typeof icons,
   ) {
     return (
-      <button className="sky-field" onClick={() => open(id)}>
+      <button
+        aria-haspopup="dialog"
+        className="sky-field"
+        data-field={id}
+        title={value}
+        onClick={() => open(id)}
+      >
         <Icon name={icon} />
         <span>
           <small>{label}</small>
@@ -151,6 +211,8 @@ export default function Hero() {
   }
   return (
     <section
+      id="booking"
+      ref={root}
       className={"sky" + (hotel ? " stay" : "")}
       onPointerMove={(event) => {
         if (event.pointerType !== "mouse") return;
@@ -166,6 +228,15 @@ export default function Hero() {
       }}
       onPointerLeave={() => stage.current?.removeAttribute("style")}
     >
+      {compact && (
+        <button className="compact-booking" onClick={() => plan()}>
+          {hotel ? <Icon name="bed" /> : <Plane />}
+          <strong>{hotel ? to.city : from.code + " → " + to.code}</strong>
+          <span>{dates}</span>
+          <span>{guests}</span>
+          <b>Edit search ↗</b>
+        </button>
+      )}
       <div className="sky-inner">
         <Header />
         <div className="sky-stage" ref={stage}>
@@ -219,17 +290,48 @@ export default function Hero() {
           <div className="sky-fields">
             {!hotel && (
               <>
-                <label className="trip">
-                  <select
-                    aria-label="Trip type"
-                    value={round ? "round" : "single"}
-                    onChange={(e) => setRound(e.target.value === "round")}
+                <div
+                  className="trip"
+                  ref={trip}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget))
+                      setTripOpen(false);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setTripOpen(false);
+                      trip.current?.querySelector("button")?.focus();
+                    }
+                  }}
+                >
+                  <button
+                    aria-expanded={tripOpen}
+                    aria-label={
+                      "Trip type, " + (round ? "Round trip" : "One way")
+                    }
+                    onClick={() => setTripOpen(!tripOpen)}
                   >
-                    <option value="round">Round trip</option>
-                    <option value="single">One way</option>
-                  </select>
-                  <Icon name="down" />
-                </label>
+                    {round ? "Round trip" : "One way"}
+                    <Icon name="down" />
+                  </button>
+                  {tripOpen && (
+                    <div className="trip-options">
+                      {["Round trip", "One way"].map((name, i) => (
+                        <button
+                          key={name}
+                          aria-pressed={round === (i === 0)}
+                          onClick={() => {
+                            setRound(i === 0);
+                            setTripOpen(false);
+                            trip.current?.querySelector("button")?.focus();
+                          }}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <div className="origin">
                   {field("From", "From", from.city, "pin")}
                   <button
@@ -271,6 +373,7 @@ export default function Hero() {
       </div>
       <dialog
         ref={dialog}
+        data-panel={panel}
         onClose={() => setVisible(false)}
         aria-labelledby="panel-title"
         onCancel={(e) => {
@@ -302,7 +405,13 @@ export default function Hero() {
                     Travellers: "Guests & rooms",
                     From: "From",
                   }[panel]
-                : panel}
+                : panel === "From"
+                  ? "Flying from"
+                  : panel === "To"
+                    ? "Flying to"
+                    : panel === "Dates"
+                      ? "Travel dates"
+                      : panel}
           </h2>
           {visible && (panel === "From" || panel === "To") && (
             <AirportAutocomplete
@@ -367,18 +476,23 @@ export default function Hero() {
                 </div>
               )}
               {!hotel && (
-                <label>
-                  Cabin class
-                  <select
-                    value={cabin}
-                    onChange={(e) => setCabin(e.target.value)}
-                  >
-                    <option value="economy">Economy</option>
-                    <option value="premium">Premium Economy</option>
-                    <option value="business">Business</option>
-                    <option value="first">First Class</option>
-                  </select>
-                </label>
+                <fieldset className="cabins">
+                  <legend>Cabin class</legend>
+                  {Object.entries({
+                    economy: "Economy",
+                    premium: "Premium Economy",
+                    business: "Business",
+                    first: "First Class",
+                  }).map(([id, name]) => (
+                    <button
+                      key={id}
+                      aria-pressed={cabin === id}
+                      onClick={() => setCabin(id)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </fieldset>
               )}
               <button
                 className="sky-cta"
@@ -395,7 +509,7 @@ export default function Hero() {
               </p>
             ) : (
               <form onSubmit={submit}>
-                <b>
+                <b className="quote-details">
                   {hotel ? city(to) : from.code + " → " + to.code} · {dates} ·{" "}
                   {guests}
                 </b>

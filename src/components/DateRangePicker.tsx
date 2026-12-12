@@ -5,12 +5,28 @@ import { useState } from "react";
 interface DateRangePickerProps {
   departureDate: string;
   returnDate: string;
-  onDepartureDateChange: (date: string) => void;
-  onReturnDateChange: (date: string) => void;
-  tripType: "roundtrip" | "oneway";
+  onDepartureDateChange: (value: string) => void;
+  onReturnDateChange: (value: string) => void;
+  tripType: "oneway" | "roundtrip";
   onDone: () => void;
   hotel: boolean;
 }
+
+function iso(d: Date) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+const label = (value: string) =>
+  value
+    ? new Date(value + "T12:00").toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "Select date";
 
 export default function DateRangePicker({
   departureDate,
@@ -21,260 +37,131 @@ export default function DateRangePicker({
   onDone,
   hotel,
 }: DateRangePickerProps) {
-  const [currentMonth, setCurrentMonth] = useState(() => {
-    const date = departureDate
-      ? new Date(departureDate + "T12:00")
-      : new Date();
-    return new Date(date.getFullYear(), date.getMonth(), 1);
-  });
-  const [selectingReturn, setSelectingReturn] = useState(
-    Boolean(departureDate && !returnDate && tripType === "roundtrip"),
+  const today = iso(new Date());
+  const single = tripType === "oneway";
+  const [start, setStart] = useState(
+    departureDate >= today ? departureDate : "",
   );
-
-  const formatFullDate = (dateStr: string) => {
-    if (!dateStr) return "";
-    const date = new Date(dateStr + "T00:00:00");
-    return date.toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
-  };
-
-  const getDaysInMonth = (date: Date) => {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const daysInMonth = lastDay.getDate();
-    const startingDay = firstDay.getDay();
-    return { daysInMonth, startingDay, year, month };
-  };
-
-  const isDateDisabled = (year: number, month: number, day: number) => {
-    const date = new Date(year, month, day);
-    date.setHours(0, 0, 0, 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return date < today;
-  };
-
-  const isToday = (year: number, month: number, day: number) => {
-    const today = new Date();
-    return (
-      year === today.getFullYear() &&
-      month === today.getMonth() &&
-      day === today.getDate()
-    );
-  };
-
-  const isDateInRange = (year: number, month: number, day: number) => {
-    if (!departureDate || !returnDate) return false;
-    const date = new Date(year, month, day);
-    const start = new Date(departureDate + "T00:00:00");
-    const end = new Date(returnDate + "T00:00:00");
-    return date > start && date < end;
-  };
-
-  const isDepartureDate = (year: number, month: number, day: number) => {
-    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    return dateStr === departureDate;
-  };
-
-  const isReturnDate = (year: number, month: number, day: number) => {
-    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    return dateStr === returnDate;
-  };
-
-  const handleDateClick = (year: number, month: number, day: number) => {
-    if (isDateDisabled(year, month, day)) return;
-
-    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-
-    if (tripType === "oneway") {
-      onDepartureDateChange(dateStr);
-      onReturnDateChange("");
-      onDone();
-      return;
+  const [end, setEnd] = useState(single || !start ? "" : returnDate);
+  const [hover, setHover] = useState("");
+  const [month, setMonth] = useState(
+    () => new Date((start || today).slice(0, 7) + "-01T12:00"),
+  );
+  const year = month.getFullYear(),
+    m = month.getMonth();
+  const waiting = !single && !!start && !end;
+  const last = end || (waiting && hover > start ? hover : "");
+  const nights = end ? (Date.parse(end) - Date.parse(start)) / 86400000 : 0;
+  function choose(value: string) {
+    if (waiting && value >= start && (!hotel || value !== start)) setEnd(value);
+    else {
+      setStart(value);
+      setEnd("");
     }
-
-    if (!selectingReturn || !departureDate) {
-      onDepartureDateChange(dateStr);
-      onReturnDateChange("");
-      setSelectingReturn(true);
-    } else {
-      const selectedDate = new Date(year, month, day);
-      const depDate = new Date(departureDate + "T00:00:00");
-
-      if (selectedDate < depDate || (hotel && dateStr === departureDate)) {
-        onDepartureDateChange(dateStr);
-        onReturnDateChange("");
-      } else {
-        onReturnDateChange(dateStr);
-        setSelectingReturn(false);
-        onDone();
-      }
-    }
-  };
-
-  const goToPrevMonth = () => {
-    const today = new Date();
-    const newMonth = new Date(
-      currentMonth.getFullYear(),
-      currentMonth.getMonth() - 1,
-      1,
-    );
-    if (
-      newMonth.getFullYear() > today.getFullYear() ||
-      (newMonth.getFullYear() === today.getFullYear() &&
-        newMonth.getMonth() >= today.getMonth())
-    ) {
-      setCurrentMonth(newMonth);
-    }
-  };
-
-  const goToNextMonth = () => {
-    setCurrentMonth(
-      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
-    );
-  };
-
-  const canGoPrev = () => {
-    const today = new Date();
-    return (
-      currentMonth.getFullYear() > today.getFullYear() ||
-      (currentMonth.getFullYear() === today.getFullYear() &&
-        currentMonth.getMonth() > today.getMonth())
-    );
-  };
-
-  const renderMonth = (monthOffset: number) => {
-    const displayDate = new Date(
-      currentMonth.getFullYear(),
-      currentMonth.getMonth() + monthOffset,
-      1,
-    );
-    const { daysInMonth, startingDay, year, month } =
-      getDaysInMonth(displayDate);
-    const monthName = displayDate.toLocaleDateString("en-US", {
-      month: "long",
-      year: "numeric",
-    });
-
-    const days = [];
-    // Empty cells for days before the first of the month
-    for (let i = 0; i < startingDay; i++) {
-      days.push(<div key={`empty-${i}`} className="w-full h-10" />);
-    }
-
-    // Actual days
-    for (let day = 1; day <= daysInMonth; day++) {
-      const disabled = isDateDisabled(year, month, day);
-      const inRange = isDateInRange(year, month, day);
-      const isDep = isDepartureDate(year, month, day);
-      const isRet = isReturnDate(year, month, day);
-      const todayDate = isToday(year, month, day);
-
-      // Build class string
-      let dayClasses =
-        "w-full h-10 text-sm font-medium flex items-center justify-center transition-all ";
-
-      if (disabled) {
-        dayClasses += "text-gray-300 cursor-not-allowed ";
-      } else if (isDep || isRet) {
-        dayClasses += "bg-[#0f49bd] text-white rounded-full cursor-pointer ";
-      } else if (inRange) {
-        dayClasses +=
-          "bg-[#e8f0fe] text-[#111318] cursor-pointer hover:bg-[#d4e4fc] ";
-      } else {
-        dayClasses +=
-          "text-[#111318] rounded-full cursor-pointer hover:bg-gray-100 ";
-      }
-
-      days.push(
-        <button
-          key={day}
-          aria-label={monthName + " " + day}
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleDateClick(year, month, day);
-          }}
-          disabled={disabled}
-          className={dayClasses}
-        >
-          <span className="relative">
-            {day}
-            {todayDate && !isDep && !isRet && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-[#0f49bd] rounded-full" />
-            )}
-          </span>
-        </button>,
-      );
-    }
-
-    return (
-      <div className="w-full">
-        <div className="text-center font-semibold text-[#111318] mb-4">
-          {monthName}
-        </div>
-        <div className="grid grid-cols-7 gap-1 mb-2">
-          {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
-            <div
-              key={d}
-              className="w-full h-8 flex items-center justify-center text-xs font-semibold text-gray-400"
-            >
-              {d}
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-1">{days}</div>
-      </div>
-    );
-  };
-
+    setHover("");
+  }
+  function apply() {
+    onDepartureDateChange(start);
+    onReturnDateChange(end);
+    onDone();
+  }
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
+    <div className="calendar">
+      <div className="cal-values" aria-live="polite">
         <button
-          type="button"
-          aria-label="Previous month"
-          disabled={!canGoPrev()}
-          onClick={goToPrevMonth}
-          className="size-10 rounded-full bg-blue-50"
+          aria-pressed={!waiting}
+          onClick={() => {
+            setStart("");
+            setEnd("");
+          }}
         >
-          ←
+          <small>{hotel ? "Check-in" : "Departure"}</small>
+          {label(start)}
+        </button>
+        {!single && (
+          <button
+            disabled={!start}
+            aria-pressed={waiting}
+            onClick={() => setEnd("")}
+          >
+            <small>{hotel ? "Check-out" : "Return"}</small>
+            {label(end)}
+          </button>
+        )}
+      </div>
+      <div className="month">
+        <button
+          aria-label="Previous month"
+          disabled={iso(month).slice(0, 7) <= today.slice(0, 7)}
+          onClick={() => setMonth(new Date(year, m - 1, 1))}
+        >
+          ‹
         </button>
         <strong aria-live="polite">
-          {selectingReturn
-            ? hotel
-              ? "Select check-out"
-              : "Select return date"
-            : hotel
-              ? "Select check-in"
-              : "Select departure"}
+          {month.toLocaleDateString("en-GB", {
+            month: "long",
+            year: "numeric",
+          })}
         </strong>
         <button
-          type="button"
           aria-label="Next month"
-          onClick={goToNextMonth}
-          className="size-10 rounded-full bg-blue-50"
+          onClick={() => setMonth(new Date(year, m + 1, 1))}
         >
-          →
+          ›
         </button>
       </div>
-      {renderMonth(0)}
-      <p>
-        {formatFullDate(departureDate)}
-        {returnDate && " → " + formatFullDate(returnDate)}
-      </p>
-      <button
-        className="sky-cta"
-        disabled={!departureDate || (tripType === "roundtrip" && !returnDate)}
-        onClick={onDone}
-      >
-        Done
-      </button>
+      <div className="days" key={iso(month)} onMouseLeave={() => setHover("")}>
+        {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
+          <small key={day}>{day}</small>
+        ))}
+        {Array.from({ length: new Date(year, m + 1, 0).getDate() }, (_, i) => {
+          const date = new Date(year, m, i + 1),
+            value = iso(date);
+          return (
+            <button
+              key={value}
+              style={
+                i === 0 ? { gridColumnStart: month.getDay() + 1 } : undefined
+              }
+              aria-label={label(value)}
+              aria-current={value === today ? "date" : undefined}
+              disabled={value < today || (hotel && waiting && value === start)}
+              aria-pressed={value === start || value === end}
+              className={value > start && value <= last ? "between" : ""}
+              onMouseEnter={() => setHover(value)}
+              onFocus={() => setHover(value)}
+              onClick={() => choose(value)}
+            >
+              {i + 1}
+            </button>
+          );
+        })}
+      </div>
+      <div className="cal-end">
+        <button
+          disabled={!start}
+          onClick={() => {
+            setStart("");
+            setEnd("");
+            setHover("");
+          }}
+        >
+          Clear
+        </button>
+        <button
+          className="sky-cta"
+          disabled={!start || waiting}
+          onClick={apply}
+        >
+          {waiting
+            ? hotel
+              ? "Select check-out"
+              : "Select return"
+            : hotel && end
+              ? "Apply · " + nights + (nights === 1 ? " night" : " nights")
+              : "Apply dates"}
+        </button>
+      </div>
     </div>
   );
 }

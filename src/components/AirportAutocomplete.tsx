@@ -24,9 +24,13 @@ export default function AirportAutocomplete({
     .filter((airport) => {
       if (
         airport.code === exclude ||
-        ![airport.code, airport.city, airport.country, airport.name].some(
-          (item) => item.toLowerCase().includes(term),
-        )
+        ![
+          airport.code,
+          airport.city,
+          airport.country,
+          airport.name,
+          airport.code === "DPS" ? "Bali" : "",
+        ].some((item) => item.toLowerCase().includes(term))
       )
         return false;
       const key = airport.city + ", " + airport.country;
@@ -52,18 +56,23 @@ export default function AirportAutocomplete({
   };
   return (
     <>
-      <input
-        type="search"
-        value={value}
-        onKeyDown={handleKeyDown}
-        onChange={(e) => {
-          setValue(e.target.value);
-          setHighlightedIndex(-1);
-        }}
-        autoComplete="off"
-        placeholder={citiesOnly ? "Search cities" : "City or airport code"}
-        aria-label="Search locations"
-      />
+      <div className="location-input">
+        <input
+          type="search"
+          value={value}
+          onKeyDown={handleKeyDown}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setHighlightedIndex(-1);
+          }}
+          autoComplete="off"
+          placeholder={citiesOnly ? "Search cities" : "City or airport code"}
+          aria-label="Search locations"
+        />
+      </div>
+      <small className="location-hint" aria-live="polite">
+        {term ? "Matching locations" : citiesOnly ? "Cities" : "Airports"}
+      </small>
       <div className="locations" ref={list}>
         {filteredAirports.map((airport, index) => (
           <button
@@ -73,10 +82,11 @@ export default function AirportAutocomplete({
             className={index === highlightedIndex ? "bg-blue-50" : ""}
           >
             <span>
-              {airport.city}, {airport.country}
+              {airport.code === "DPS" ? "Bali (Denpasar)" : airport.city},{" "}
+              {airport.country}
               {!citiesOnly && <small>{airport.name}</small>}
             </span>
-            {!citiesOnly && airport.code}
+            {!citiesOnly && <b>{airport.code}</b>}
           </button>
         ))}
         {!filteredAirports.length && (

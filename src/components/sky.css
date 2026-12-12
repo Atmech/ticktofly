@@ -30,8 +30,6 @@
 }
 .sky-nav,
 .sky-nav nav,
-.wordmark,
-.wordmark span,
 .sky-tabs,
 .sky-tabs button,
 .sky-field,
@@ -47,24 +45,6 @@
   inset: 1.15cqw 2.6% auto 3.2%;
   justify-content: space-between;
   z-index: 2;
-}
-.wordmark {
-  font-size: 2.9cqw;
-  letter-spacing: -0.055em;
-  font-weight: 850;
-  gap: 0.42em;
-}
-.wordmark span {
-  color: #005ede;
-  background: white;
-  border-radius: 50%;
-  width: 1.48em;
-  height: 1.48em;
-  justify-content: center;
-}
-.wordmark svg {
-  width: 1em;
-  transform: rotate(3deg);
 }
 .sky-nav nav {
   gap: 2em;
@@ -320,13 +300,6 @@
 .trip {
   position: relative;
 }
-.trip select {
-  appearance: none;
-  width: 100%;
-  border-right: 1px solid #c6cad2;
-  letter-spacing: -0.035em;
-  padding: 0.42em 0.12em;
-}
 .trip svg {
   position: absolute;
   right: 9%;
@@ -538,9 +511,6 @@
   .sky-nav {
     top: 12px;
   }
-  .wordmark {
-    font-size: 26px;
-  }
   .sky-stage {
     height: 49cqw;
     padding-top: 4cqw;
@@ -582,9 +552,6 @@
   }
   .sky-nav nav > a:first-of-type {
     display: none;
-  }
-  .wordmark {
-    font-size: 23px;
   }
   .sky-stage {
     height: clamp(325px, 87cqw, 440px);
@@ -629,10 +596,6 @@
   }
   .trip {
     width: 110px;
-  }
-  .trip select {
-    border: none;
-    padding: 3px;
   }
   .sky-field {
     padding: 0 10px;
@@ -731,7 +694,369 @@
     gap: 0.6em;
     font-size: 13px;
   }
-  .wordmark {
-    font-size: 20px;
+}
+.sky-menu[open] div,
+.trip-options,
+.days {
+  animation: sky-rise 0.24s;
+}
+.trip > button {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  padding: 0.6em 0;
+}
+.trip svg {
+  top: 50%;
+  translate: 0 -50%;
+  transition: 0.25s;
+}
+.trip [aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.trip-options {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: max(160px, 100%);
+  z-index: 4;
+  padding: 6px;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 12px 40px #09275825;
+  border: 1px solid #e4ebf6;
+}
+.trip-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.trip-options button:hover,
+.trip-options [aria-pressed="true"],
+.cabins [aria-pressed="true"],
+.cal-values [aria-pressed="true"] {
+  background: #eaf3ff;
+  color: #0053d4;
+}
+.trip-options [aria-pressed="true"]:after {
+  content: "✓";
+}
+.sky dialog {
+  width: min(456px, 94vw);
+  box-shadow: 0 24px 80px #00194344;
+  border: 1px solid #fff;
+  overscroll-behavior: contain;
+  background: #fff;
+}
+.sky dialog[open] {
+  animation: open-panel 0.35s cubic-bezier(0.17, 0.84, 0.25, 1);
+}
+@keyframes open-panel {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.975);
+  }
+}
+.sky-panel h2 {
+  font-size: 29px;
+  line-height: 36px;
+  font-weight: 780;
+}
+.sky-panel .close {
+  background: #f0f5fc;
+  color: #152c4d;
+  border: none;
+  transition: 0.25s;
+}
+.sky-panel .close:hover {
+  background: #e1eeff;
+  rotate: 90deg;
+}
+.sky-panel input,
+.sky-panel select {
+  background: #f6f9fe;
+  border-color: #e1eaf7;
+  transition: 0.2s;
+  padding: 13px 14px;
+}
+.sky-panel input:focus,
+.sky-panel select:focus {
+  border-color: #217aff;
+  outline: none;
+  box-shadow: 0 0 0 4px #e8f2ff;
+  background: white;
+}
+.sky-panel button:active:not(:disabled) {
+  scale: 0.965;
+}
+.sky-panel button {
+  transition:
+    background-color 0.2s,
+    scale 0.2s;
+}
+.sky-panel .sky-cta {
+  font-size: 16px;
+}
+.sky-panel .sky-cta:disabled {
+  background: #d9e5f6;
+  color: #405677;
+  box-shadow: none;
+  opacity: 1;
+}
+.sky-panel .quote-details {
+  display: block;
+  padding: 14px;
+  background: #edf5ff;
+  color: #0052c7;
+  border-radius: 14px;
+  font-size: 15px;
+}
+.location-input {
+  position: relative;
+}
+.location-input:before,
+.location-input:after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  border: 2px solid #1b64d2;
+  border-radius: 50%;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+.location-input:after {
+  width: 8px;
+  height: 2px;
+  top: 30px;
+  left: 27px;
+  border: none;
+  background: #1b64d2;
+  rotate: 45deg;
+  border-radius: 2px;
+}
+.location-input input {
+  padding-left: 46px;
+}
+.location-hint {
+  display: block;
+  margin-top: 20px;
+  color: #536c8c;
+  font-weight: 600;
+}
+.locations button {
+  gap: 12px;
+  border-radius: 12px;
+  border: none;
+  padding: 14px 12px;
+}
+.locations b {
+  border-radius: 9px;
+  padding: 6px 9px;
+  color: #0052c7;
+  background: #ecf4ff;
+  font-size: 14px;
+}
+.locations small {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.cal-values,
+.cal-end,
+.month,
+.cabins {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cal-values button,
+.cabins button {
+  flex: 1;
+  border-radius: 13px;
+  padding: 12px;
+  border: 1px solid #d9e5f6;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: left;
+}
+.cal-values button[aria-pressed="true"],
+.cabins button[aria-pressed="true"] {
+  border-color: #2374ff;
+}
+.cal-values small {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+.month {
+  margin-block: 22px 14px;
+}
+.month button,
+.sky-panel [aria-label^="Add "],
+.sky-panel [aria-label^="Remove "] {
+  border: 1px solid #d9e5f6;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  color: #005ae2;
+  font-size: 22px;
+  display: grid;
+  place-content: center;
+  line-height: 1;
+}
+.month button {
+  font-size: 28px;
+}
+.month button:enabled:hover,
+.sky-panel [aria-label^="Add "]:enabled:hover,
+.sky-panel [aria-label^="Remove "]:enabled:hover {
+  background: #005ae2;
+  color: white;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  row-gap: 4px;
+}
+.days small {
+  color: #5a7092;
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+.days button {
+  height: clamp(38px, 5.4dvh, 48px);
+  font-weight: 550;
+  position: relative;
+  border-radius: 13px;
+}
+.days button:disabled {
+  opacity: 0.28;
+}
+.days button[aria-current="date"]:after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  background: currentColor;
+  border-radius: 50%;
+  width: 4px;
+  height: 4px;
+}
+.days .between {
+  background: #ecf4ff;
+  color: #0048cb;
+  border-radius: 0;
+}
+.days button:hover:enabled {
+  background: #dbeaff;
+  color: #0057df;
+}
+.days button[aria-pressed="true"],
+.days button[aria-pressed="true"]:hover {
+  border-radius: 13px;
+  color: white;
+  background: #005ae2;
+  box-shadow: 0 4px 10px #0251d12a;
+}
+.cal-end {
+  margin-top: 18px;
+  border-top: 1px solid #e2ecf7;
+  padding-top: 16px;
+}
+.cal-end .sky-cta {
+  margin: 0;
+  width: 65%;
+}
+.cal-end button:first-child {
+  text-decoration: underline;
+  padding: 10px;
+}
+.cabins {
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.cabins legend {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.cabins button {
+  flex: 1 0 45%;
+  text-align: center;
+  font-size: 14px;
+  padding: 12px 2px;
+}
+.sky-panel .text-gray-400 {
+  color: #546580;
+}
+.sky-panel select[aria-label^="Child"] {
+  padding: 10px 6px;
+  appearance: auto;
+}
+body:has(.sky dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 680px) {
+  .sky dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: 25px 25px 0 0;
+    max-height: 92dvh;
+  }
+  .sky-panel {
+    padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+  }
+  .sky-panel h2 {
+    font-size: 25px;
+  }
+  .cal-values button {
+    font-size: 14px;
+  }
+  .trip > button {
+    padding: 8px 0;
+  }
+  .sky-tabs button {
+    height: 40px;
+  }
+  .sky-tabs:before {
+    height: 40px;
+  }
+  .sky-menu div {
+    right: -12px;
+  }
+}
+
+.sky-field[data-field="Dates"] strong {
+  font-size: 0.91em;
+}
+.sky-field[data-field="Dates"] svg:last-child {
+  display: none;
+}
+.sky-field[data-field="Dates"] {
+  gap: 0.4em;
+}
+.sky-copy p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  .sky-field[data-field="Dates"] strong,
+  .sky-field[data-field="Travellers"] strong {
+    white-space: normal;
+    line-height: 1.1;
+  }
+  .stay .sky-copy p {
+    font-size: clamp(16px, 4.5cqw, 22px);
+  }
+  .sky-fields .sky-field {
+    min-width: 0;
   }
 }

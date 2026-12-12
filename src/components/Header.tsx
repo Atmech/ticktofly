@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Brand from "./Brand";
 
 export function Plane() {
   return (
@@ -14,12 +14,7 @@ export function Plane() {
 export default function Header() {
   return (
     <header className="sky-nav">
-      <Link href="/" className="wordmark">
-        <span>
-          <Plane />
-        </span>
-        ticktofly
-      </Link>
+      <Brand />
       <nav>
         <details
           className="sky-menu"
@@ -36,22 +31,27 @@ export default function Header() {
         >
           <summary>Explore</summary>
           <div>
-            {["Services", "Expertise", "Destinations", "Contact"].map(
-              (label) => (
-                <a
-                  key={label}
-                  href={"#" + label.toLowerCase()}
-                  onClick={(e) =>
-                    e.currentTarget.closest("details")?.removeAttribute("open")
-                  }
-                >
-                  {label}
-                </a>
-              ),
-            )}
+            {[
+              "Destinations",
+              "Routes",
+              "Services",
+              "Expertise",
+              "FAQ",
+              "Contact",
+            ].map((label) => (
+              <a
+                key={label}
+                href={"#" + label.toLowerCase()}
+                onClick={(e) =>
+                  e.currentTarget.closest("details")?.removeAttribute("open")
+                }
+              >
+                {label}
+              </a>
+            ))}
           </div>
         </details>
-        <a href="#contact">Help</a>
+        <a href="#faq">Help</a>
         <a href="tel:8882258864">Call us</a>
       </nav>
     </header>
