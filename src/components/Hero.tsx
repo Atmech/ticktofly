@@ -15,6 +15,8 @@ import AirportAutocomplete from "./AirportAutocomplete";
 import DateRangePicker from "./DateRangePicker";
 import TravelersDropdown from "./TravelersDropdown";
 import "./sky.css";
+import QuoteDesk, { blankContact } from "./QuoteDesk";
+import { normalizePhone } from "./ContactPhone";
 
 const icons = {
   bed: "M2 19V5m0 10h20v4m-20-8h20v4M5 11V7h5v4m3 0V7h6v4",
@@ -87,7 +89,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
     return () => document.removeEventListener("pointerdown", outside);
   }, [tripOpen]);
   const [hotel, setHotel] = useState(false);
-  const [from, setFrom] = useState(airport("LHR"));
+  const [from, setFrom] = useState(airport("BOM"));
   const [to, setTo] = useState(airport("HND"));
   const [round, setRound] = useState(true);
   const [start, setStart] = useState("");
@@ -102,6 +104,8 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
   const [cabin, setCabin] = useState("economy");
   const [panel, setPanel] = useState<Panel>("From");
   const [visible, setVisible] = useState(false);
+  const [contact, setContact] = useState(blankContact);
+  const [reference, setReference] = useState("");
   const [status, setStatus] = useState("idle");
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -148,7 +152,9 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
     setPanel(next);
     dialog.current?.showModal();
     requestAnimationFrame(() =>
-      dialog.current?.querySelector<HTMLInputElement>("input")?.focus(),
+      dialog.current
+        ?.querySelector<HTMLInputElement>("input")
+        ?.focus({ preventScroll: true }),
     );
   }
   function search() {
@@ -159,14 +165,24 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const contact = Object.fromEntries(new FormData(event.currentTarget));
+    if (status === "sending") return;
+    const call = contact.method === "Call";
     setStatus("sending");
     try {
       const response = await fetch("/api/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...contact,
+          name: contact.name.trim(),
+          method: contact.method,
+          phone: call ? normalizePhone(contact.region, contact.phone) : "",
+          email: call ? "" : contact.email.trim(),
+          callTime: call ? contact.time : "",
+          timezone: call
+            ? Intl.DateTimeFormat().resolvedOptions().timeZone
+            : "",
+          notes: contact.notes.trim(),
+          flexible: contact.flexible,
           service: hotel ? "hotel" : "flight",
           origin: hotel ? "" : city(from) + " (" + from.code + ")",
           destination: hotel ? city(to) : city(to) + " (" + to.code + ")",
@@ -181,7 +197,11 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
           cabinClass: cabin,
         }),
       });
-      setStatus(response.ok ? "sent" : "error");
+      const result = await response.json();
+      if (!response.ok || !result.reference) throw new Error("No confirmation");
+      setReference(result.reference);
+      setStatus("sent");
+      dialog.current?.scrollTo(0, 0);
     } catch {
       setStatus("error");
     }
@@ -374,7 +394,14 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
       <dialog
         ref={dialog}
         data-panel={panel}
-        onClose={() => setVisible(false)}
+        onClose={() => {
+          setVisible(false);
+          if (status === "sent") {
+            setContact(blankContact);
+            setStatus("idle");
+            setReference("");
+          }
+        }}
         aria-labelledby="panel-title"
         onCancel={(e) => {
           if (status === "sending") e.preventDefault();
@@ -393,12 +420,9 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
           >
             ×
           </button>
-          <h2 id="panel-title">
-            {panel === "Quote"
-              ? status === "sent"
-                ? "Request received"
-                : "Get a personal quote"
-              : hotel
+          {panel !== "Quote" && (
+            <h2 id="panel-title">
+              {hotel
                 ? {
                     To: "Where to?",
                     Dates: "Your stay",
@@ -412,7 +436,8 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
                     : panel === "Dates"
                       ? "Travel dates"
                       : panel}
-          </h2>
+            </h2>
+          )}
           {visible && (panel === "From" || panel === "To") && (
             <AirportAutocomplete
               airports={GLOBAL_AIRPORTS}
@@ -502,53 +527,33 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
               </button>
             </>
           )}
-          {panel === "Quote" &&
-            (status === "sent" ? (
-              <p>
-                Our concierge team will contact you with options for {to.city}.
-              </p>
-            ) : (
-              <form onSubmit={submit}>
-                <b className="quote-details">
-                  {hotel ? city(to) : from.code + " → " + to.code} · {dates} ·{" "}
-                  {guests}
-                </b>
-                <p>
-                  Our concierge will check availability and call you with
-                  prices. No booking or payment is made here.
-                </p>
-                <label>
-                  Name
-                  <input name="name" required autoComplete="name" />
-                </label>
-                <label>
-                  Phone
-                  <input type="tel" name="phone" required autoComplete="tel" />
-                </label>
-                <label>
-                  Email (optional)
-                  <input type="email" name="email" autoComplete="email" />
-                </label>
-                <label>
-                  Best time to call
-                  <select name="callTime">
-                    <option>Any time</option>
-                    <option>Morning</option>
-                    <option>Afternoon</option>
-                    <option>Evening</option>
-                  </select>
-                </label>
-                {status === "error" && (
-                  <p role="alert">
-                    Couldn’t send your request. Try again or call{" "}
-                    <a href="tel:8882258864">888 225 8864</a>.
-                  </p>
-                )}
-                <button className="sky-cta" disabled={status === "sending"}>
-                  {status === "sending" ? "Sending…" : "Request quote"}
-                </button>
-              </form>
-            ))}
+          {visible && panel === "Quote" && (
+            <QuoteDesk
+              from={from}
+              to={to}
+              start={start}
+              end={range ? end : ""}
+              hotel={hotel}
+              guests={guests}
+              cabin={cabin}
+              group={total >= 5}
+              contact={contact}
+              change={setContact}
+              status={status}
+              reference={reference}
+              submit={submit}
+              close={() => dialog.current?.close()}
+              restart={() => {
+                dialog.current?.close();
+                setStart("");
+                setEnd("");
+                setCounts({ Adults: 1, Children: 0, Infants: 0, Rooms: 1 });
+                setAges([]);
+                setCabin("economy");
+                plan();
+              }}
+            />
+          )}
         </div>
       </dialog>
     </section>

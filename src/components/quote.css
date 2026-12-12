@@ -1,0 +1,512 @@
+.sky dialog[data-panel="Quote"] {
+  width: min(890px, 95vw);
+  max-height: 94dvh;
+  border: 0;
+  border-radius: 30px;
+  scrollbar-width: thin;
+}
+[data-panel="Quote"] .sky-panel {
+  padding: 0;
+}
+[data-panel="Quote"] .close {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  z-index: 3;
+}
+.desk {
+  display: grid;
+  grid-template-columns: 40% minmax(0, 1fr);
+  padding: 18px;
+  gap: 4%;
+  align-items: stretch;
+}
+.desk .ticket {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  color: white;
+  background: linear-gradient(150deg, #0873fa, #0056da 70%);
+  border-radius: 22px;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 26px 22px 0;
+  min-height: 465px;
+  animation: sky-rise 0.42s;
+}
+.ticket:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    url(/jet.webp) 63% 81%/76% auto no-repeat,
+    radial-gradient(circle at 49% 68%, white 0 20%, transparent 20.3%);
+}
+.ticket:has(.keycard):after {
+  background-image:
+    url(/suite.webp),
+    radial-gradient(circle at 49% 68%, white 0 20%, transparent 20.3%);
+}
+.ticket-top,
+.airline,
+.ticket-dates,
+.phone-row,
+.dial-list button,
+.ref,
+.pref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ticket-top {
+  justify-content: flex-start;
+  font-weight: 650;
+  font-size: 14px;
+}
+.ticket-top img {
+  border-radius: 50%;
+  object-fit: cover;
+  width: 34px;
+  height: 34px;
+}
+.ticket-top button {
+  margin-left: auto;
+  padding: 6px 14px;
+  border: 1px solid #ffffff87;
+  border-radius: 30px;
+}
+.ticket-top button:hover {
+  background: white;
+  color: #0054d7;
+}
+.airline,
+.keycard {
+  margin: 32px 0 25px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  font-size: clamp(30px, 4vw, 43px);
+  line-height: 1.08;
+}
+.airline > div {
+  max-width: 39%;
+  overflow-wrap: anywhere;
+}
+.airline > div:last-child,
+.ticket-dates > div + div {
+  text-align: right;
+}
+.airline i {
+  position: relative;
+  flex: 1;
+  border-top: 2px dashed #ffffff8c;
+  margin-top: -16px;
+}
+.airline i svg {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  top: -12px;
+  left: 50%;
+  translate: -50%;
+  rotate: 37deg;
+  animation: cross-ticket 2.5s ease-in-out infinite;
+}
+@keyframes cross-ticket {
+  0% {
+    left: 10%;
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    left: 90%;
+    opacity: 0;
+  }
+}
+.ticket small,
+.keycard span {
+  display: block;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #e4f0ff;
+}
+.ticket-dates {
+  font-size: 15px;
+  font-weight: 650;
+}
+.keycard {
+  font-size: 34px;
+}
+.tear {
+  position: relative;
+  margin-top: auto;
+  border-top: 2px dashed #ffffff70;
+  text-align: center;
+  padding: 20px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.tear:before,
+.tear:after {
+  content: "";
+  width: 28px;
+  height: 28px;
+  position: absolute;
+  top: -15px;
+  border-radius: 50%;
+  background: white;
+}
+.tear:before {
+  left: -36px;
+}
+.tear:after {
+  right: -36px;
+}
+.desk form,
+.receipt {
+  padding: 14px 18px 0 0;
+  min-width: 0;
+}
+.desk #panel-title {
+  padding-right: 34px;
+  font-size: clamp(24px, 2.5vw, 31px);
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  margin-bottom: 7px;
+  overflow-wrap: anywhere;
+}
+.desk p {
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0 0 18px;
+}
+.desk label,
+.desk legend {
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0 0 6px;
+  width: 100%;
+}
+.desk fieldset {
+  min-width: 0;
+}
+.desk input,
+.desk textarea,
+.phone-row {
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid #dbe4f1;
+  background: #f6f9fd;
+  color: #0b203e;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 500;
+}
+.desk input:valid:required:not(:focus) {
+  border-color: #94c7b3;
+}
+.desk input:user-invalid {
+  border-color: #c82c40;
+}
+.pref {
+  margin: 15px 0;
+  gap: 6px;
+}
+.pref button {
+  padding: 11px 3px;
+  flex: 1;
+  background: #f4f7fc;
+  border: 1px solid #e4ebf4;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 12px;
+}
+.pref [aria-pressed="true"] {
+  background: #e8f2ff;
+  color: #0052cb;
+  border-color: #3985ff;
+  box-shadow: 0 2px 4px #0052cb12;
+}
+.pref:not(.times) [aria-pressed="true"]:before {
+  content: "✓ ";
+  margin-right: 4px;
+}
+.times legend small {
+  float: right;
+  color: #526887;
+  font-weight: 500;
+}
+.times button {
+  font-size: 13px;
+  letter-spacing: -0.025em;
+}
+.adaptive {
+  animation: sky-rise 0.28s ease-out;
+}
+.phone-field {
+  position: relative;
+}
+.phone-row {
+  padding: 0 12px;
+  gap: 0;
+}
+.phone-row:focus-within,
+.desk textarea:focus {
+  outline: none;
+  border-color: #217aff;
+  background: white;
+  box-shadow: 0 0 0 4px #e8f2ff;
+}
+.phone-row > button {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 0 10px 0 0;
+  border-right: 1px solid #cad7eb;
+  font-size: 15px;
+}
+.phone-row > button svg {
+  flex-shrink: 0;
+}
+.desk .phone-row input,
+.desk .phone-row input:focus {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  min-width: 0;
+  margin: 0;
+  padding-right: 0;
+}
+.dial-list {
+  position: absolute;
+  bottom: 54px;
+  left: 0;
+  width: min(325px, 100%);
+  background: white;
+  max-height: min(255px, 42dvh);
+  box-shadow: 0 14px 38px #052c6330;
+  padding: 8px;
+  border: 1px solid #e2eafa;
+  border-radius: 18px;
+  overflow: auto;
+  z-index: 5;
+  overscroll-behavior: contain;
+}
+.dial-list input {
+  position: sticky;
+  top: 0;
+}
+.dial-list button {
+  padding: 11px;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.dial-list button:hover {
+  background: #edf5ff;
+}
+.desk [role="alert"] {
+  color: #af2338;
+}
+.extra,
+.again {
+  font-size: 14px;
+  font-weight: 650;
+  color: #0054d4;
+  padding: 8px 0;
+}
+.desk textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+.desk .flex-days {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500;
+}
+.desk .flex-days input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #005be7;
+}
+.send-quote {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 6px;
+  background: #fff;
+  text-align: center;
+}
+.send-quote .sky-cta {
+  margin: 0;
+}
+.send-quote small {
+  display: block;
+  color: #526687;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.send-quote button:disabled svg {
+  animation: fly-up 0.9s infinite;
+}
+@keyframes fly-up {
+  to {
+    translate: 12px -10px;
+    opacity: 0;
+  }
+}
+.received .ticket {
+  min-height: 380px;
+}
+.received .ticket:after {
+  display: none;
+}
+.received .airline i svg {
+  animation-iteration-count: 1;
+}
+.receipt {
+  align-self: center;
+  padding-block: 30px;
+}
+.receipt p {
+  font-size: 16px;
+  margin-top: 16px;
+}
+.stamp {
+  margin: auto;
+  letter-spacing: 0.06em;
+  border: 2px solid white;
+  text-transform: uppercase;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  rotate: -7deg;
+  animation: imprint 0.45s ease-out;
+}
+@keyframes imprint {
+  from {
+    scale: 1.6;
+    opacity: 0;
+  }
+}
+.ref {
+  flex-wrap: wrap;
+  border-radius: 14px;
+  background: #edf5ff;
+  color: #124588;
+  padding: 14px;
+  font-size: 14px;
+}
+.ref strong {
+  letter-spacing: 0.06em;
+}
+.again {
+  display: block;
+  margin: 8px auto 0;
+}
+.grip {
+  display: none;
+}
+@media (max-width: 790px) {
+  .sky dialog[data-panel="Quote"] {
+    width: min(490px, 100%);
+    max-height: 95dvh;
+    margin: auto auto 0;
+    border-radius: 25px 25px 0 0;
+  }
+  .desk {
+    display: block;
+    padding: 0 18px env(safe-area-inset-bottom);
+  }
+  .grip {
+    display: grid;
+    place-items: center;
+    height: 30px;
+    touch-action: none;
+  }
+  .grip:before {
+    content: "";
+    width: 44px;
+    height: 5px;
+    border-radius: 8px;
+    background: #d8e0ec;
+  }
+  [data-panel="Quote"] .close {
+    top: 39px;
+    right: 30px;
+    background: #ffffff26;
+    color: #fff;
+    width: 32px;
+    height: 32px;
+  }
+  .desk .ticket {
+    min-height: auto;
+    padding: 12px 16px 0;
+    border-radius: 18px;
+  }
+  .ticket:after {
+    display: none;
+  }
+  .ticket-top {
+    padding-right: 38px;
+    font-size: 13px;
+  }
+  .ticket-top img {
+    width: 26px;
+    height: 26px;
+  }
+  .ticket-top button {
+    padding: 4px 12px;
+  }
+  .airline,
+  .keycard {
+    margin: 5px 0 8px;
+    font-size: 28px;
+  }
+  .ticket-dates {
+    font-size: 14px;
+  }
+  .ticket-dates small {
+    display: inline;
+    margin-right: 5px;
+    font-size: 11px;
+  }
+  .tear {
+    padding: 9px 0;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .tear:before {
+    left: -33px;
+  }
+  .tear:after {
+    right: -33px;
+  }
+  .desk form,
+  .receipt {
+    padding: 18px 0 0;
+  }
+  .desk #panel-title {
+    padding: 0;
+  }
+  .stamp {
+    margin: 12px auto;
+    font-size: 13px;
+  }
+  .times {
+    flex-wrap: wrap;
+  }
+  .times button {
+    flex-basis: 42%;
+  }
+}

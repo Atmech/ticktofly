@@ -17,28 +17,28 @@ export default function AirportAutocomplete({
 }: AirportAutocompleteProps) {
   const [value, setValue] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [visibleCount, setVisibleCount] = useState(50);
   const list = useRef<HTMLDivElement>(null);
   const term = value.trim().toLowerCase();
   const seen = new Set<string>();
-  const filteredAirports = airports
-    .filter((airport) => {
-      if (
-        airport.code === exclude ||
-        ![
-          airport.code,
-          airport.city,
-          airport.country,
-          airport.name,
-          airport.code === "DPS" ? "Bali" : "",
-        ].some((item) => item.toLowerCase().includes(term))
-      )
-        return false;
-      const key = airport.city + ", " + airport.country;
-      if (citiesOnly && seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 30);
+  const matchingAirports = airports.filter((airport) => {
+    if (
+      airport.code === exclude ||
+      ![
+        airport.code,
+        airport.city,
+        airport.country,
+        airport.name,
+        airport.code === "DPS" ? "Bali" : "",
+      ].some((item) => item.toLowerCase().includes(term))
+    )
+      return false;
+    const key = airport.city + ", " + airport.country;
+    if (citiesOnly && seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const filteredAirports = matchingAirports.slice(0, visibleCount);
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && filteredAirports.length) {
       e.preventDefault();
@@ -64,6 +64,7 @@ export default function AirportAutocomplete({
           onChange={(e) => {
             setValue(e.target.value);
             setHighlightedIndex(-1);
+            setVisibleCount(50);
           }}
           autoComplete="off"
           placeholder={citiesOnly ? "Search cities" : "City or airport code"}
@@ -100,6 +101,11 @@ export default function AirportAutocomplete({
             </a>
             .
           </p>
+        )}
+        {matchingAirports.length > visibleCount && (
+          <button type="button" onClick={() => setVisibleCount((count) => count + 50)}>
+            Show more {citiesOnly ? "cities" : "airports"} ({matchingAirports.length - visibleCount} remaining)
+          </button>
         )}
       </div>
     </>
