@@ -21,6 +21,7 @@ interface Props {
   from: GlobalAirport;
   to: GlobalAirport;
   hotel: boolean;
+  vacation: boolean;
   start: string;
   end: string;
   guests: string;
@@ -44,6 +45,7 @@ export default function QuoteDesk({
   from,
   to,
   hotel,
+  vacation,
   start,
   end,
   guests,
@@ -64,13 +66,15 @@ export default function QuoteDesk({
   const city = to.code === "DPS" ? "Bali" : to.city;
   const update = (patch: Partial<Contact>) => change({ ...contact, ...patch });
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const prompt = hotel
-    ? "Room type, accessibility, late arrival…"
-    : group
-      ? "Group arrangements, seating, luggage…"
-      : cabin === "economy"
-        ? "Preferred airlines, budget, special assistance…"
-        : "Preferred airlines, seats or lounge access…";
+  const prompt = vacation
+    ? "Hotel preferences, activities, budget…"
+    : hotel
+      ? "Room type, accessibility, late arrival…"
+      : group
+        ? "Group arrangements, seating, luggage…"
+        : cabin === "economy"
+          ? "Preferred airlines, budget, special assistance…"
+          : "Preferred airlines, seats or lounge access…";
   return (
     <div className={"desk" + (sent ? " received" : "")}>
       <div
@@ -97,7 +101,13 @@ export default function QuoteDesk({
             unoptimized
             alt="Ticktofly"
           />
-          {hotel ? "Hotel enquiry" : end ? "Round trip" : "One way"}
+          {vacation
+            ? "Vacation package"
+            : hotel
+              ? "Hotel enquiry"
+              : end
+                ? "Round trip"
+                : "One way"}
           {!sent && (
             <button
               disabled={busy}

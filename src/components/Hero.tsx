@@ -88,7 +88,12 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [tripOpen]);
-  const [hotel, setHotel] = useState(false);
+  const [service, setService] = useState<"flight" | "hotel" | "package">(
+    "flight",
+  );
+  const hotel = service === "hotel";
+  const vacation = service === "package";
+  const includesStay = hotel || vacation;
   const [from, setFrom] = useState(airport("BOM"));
   const [to, setTo] = useState(airport("HND"));
   const [round, setRound] = useState(true);
@@ -109,9 +114,9 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
   const [status, setStatus] = useState("idle");
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const range = hotel || round;
+  const range = includesStay || round;
   const minEnd = new Date(start + "T12:00");
-  if (hotel) minEnd.setDate(minEnd.getDate() + 1);
+  if (includesStay) minEnd.setDate(minEnd.getDate() + 1);
   const earliest = start ? localDate(minEnd) : localDate(new Date());
   const dates = start
     ? dateLabel(start) +
@@ -121,7 +126,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
   const guests =
     total +
     (total === 1 ? " adult" : " travellers") +
-    (hotel
+    (includesStay
       ? ", " + counts.Rooms + (counts.Rooms === 1 ? " room" : " rooms")
       : "");
   const title = hotel ? "Ready to" : "Ready for";
@@ -129,7 +134,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
     if (destination) {
       const place = airport(destination);
       if (origin) {
-        setHotel(false);
+        setService("flight");
         setFrom(airport(origin));
       } else if (from.code === destination)
         setFrom(
@@ -183,7 +188,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
             : "",
           notes: contact.notes.trim(),
           flexible: contact.flexible,
-          service: hotel ? "hotel" : "flight",
+          service,
           origin: hotel ? "" : city(from) + " (" + from.code + ")",
           destination: hotel ? city(to) : city(to) + " (" + to.code + ")",
           tripType: range ? "roundtrip" : "oneway",
@@ -298,60 +303,73 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
         </div>
         <div className="console">
           <div className="sky-tabs">
-            <button aria-pressed={!hotel} onClick={() => setHotel(false)}>
+            <button
+              aria-pressed={service === "flight"}
+              onClick={() => setService("flight")}
+            >
               <Plane />
               Flights
             </button>
-            <button aria-pressed={hotel} onClick={() => setHotel(true)}>
+            <button aria-pressed={hotel} onClick={() => setService("hotel")}>
               <Icon name="bed" />
               Hotels
+            </button>
+            <button
+              aria-pressed={vacation}
+              onClick={() => setService("package")}
+            >
+              Vacation Packages
             </button>
           </div>
           <div className="sky-fields">
             {!hotel && (
               <>
-                <div
-                  className="trip"
-                  ref={trip}
-                  onBlur={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget))
-                      setTripOpen(false);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      setTripOpen(false);
-                      trip.current?.querySelector("button")?.focus();
-                    }
-                  }}
-                >
-                  <button
-                    aria-expanded={tripOpen}
-                    aria-label={
-                      "Trip type, " + (round ? "Round trip" : "One way")
-                    }
-                    onClick={() => setTripOpen(!tripOpen)}
+                {vacation ? (
+                  <div className="trip package-summary">Flight + hotel</div>
+                ) : (
+                  <div
+                    className="trip"
+                    ref={trip}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget))
+                        setTripOpen(false);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setTripOpen(false);
+                        trip.current?.querySelector("button")?.focus();
+                      }
+                    }}
                   >
-                    {round ? "Round trip" : "One way"}
-                    <Icon name="down" />
-                  </button>
-                  {tripOpen && (
-                    <div className="trip-options">
-                      {["Round trip", "One way"].map((name, i) => (
-                        <button
-                          key={name}
-                          aria-pressed={round === (i === 0)}
-                          onClick={() => {
-                            setRound(i === 0);
-                            setTripOpen(false);
-                            trip.current?.querySelector("button")?.focus();
-                          }}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                    <button
+                      aria-expanded={tripOpen}
+                      aria-label={
+                        "Trip type, " + (round ? "Round trip" : "One way")
+                      }
+                      onClick={() => setTripOpen(!tripOpen)}
+                    >
+                      {round ? "Round trip" : "One way"}
+                      <Icon name="down" />
+                    </button>
+                    {tripOpen && (
+                      <div className="trip-options">
+                        {["Round trip", "One way"].map((name, i) => (
+                          <button
+                            key={name}
+                            aria-pressed={round === (i === 0)}
+                            onClick={() => {
+                              setRound(i === 0);
+                              setTripOpen(false);
+                              trip.current?.querySelector("button")?.focus();
+                            }}
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className="origin">
                   {field("From", "From", from.city, "pin")}
                   <button
@@ -381,12 +399,13 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
             )}
             {field(
               "Travellers",
-              hotel ? "Guests & rooms" : "Travellers",
+              includesStay ? "Guests & rooms" : "Travellers",
               guests,
               "people",
             )}
             <button className="sky-cta" onClick={search}>
-              Search {hotel ? "hotels" : "flights"} <Icon name="arrow" />
+              Search {vacation ? "packages" : hotel ? "hotels" : "flights"}{" "}
+              <Icon name="arrow" />
             </button>
           </div>
         </div>
@@ -459,7 +478,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
               onDepartureDateChange={setStart}
               onReturnDateChange={setEnd}
               tripType={range ? "roundtrip" : "oneway"}
-              hotel={hotel}
+              hotel={includesStay}
               onDone={() => dialog.current?.close()}
             />
           )}
@@ -477,7 +496,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
                 }}
                 onInfantsChange={(Infants) => setCounts({ ...counts, Infants })}
               />
-              {hotel && (
+              {includesStay && (
                 <div className="counter">
                   Rooms
                   <button
@@ -534,6 +553,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
               start={start}
               end={range ? end : ""}
               hotel={hotel}
+              vacation={vacation}
               guests={guests}
               cabin={cabin}
               group={total >= 5}

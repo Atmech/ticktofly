@@ -45,7 +45,9 @@ export async function onRequestPost({
       method = "Call",
     } = body;
     const hotel = body.service === "hotel";
-    const range = hotel || body.tripType === "roundtrip";
+    const vacation = body.service === "package";
+    const includesStay = hotel || vacation;
+    const range = includesStay || body.tripType === "roundtrip";
     const text = (value: unknown, max = 150) =>
       typeof value === "string" &&
       value.trim() !== "" &&
@@ -65,11 +67,11 @@ export async function onRequestPost({
       (range &&
         (!date(returnDate) ||
           returnDate < departureDate ||
-          (hotel && returnDate === departureDate))) ||
+          (includesStay && returnDate === departureDate))) ||
       !validCount(adults, 1, 9) ||
       !validCount(children, 0, 6) ||
       !validCount(infants, 0, adults) ||
-      (hotel && !validCount(rooms, 1, 100)) ||
+      (includesStay && !validCount(rooms, 1, 100)) ||
       !Array.isArray(childAges) ||
       childAges.length !== children ||
       !childAges.every((age: number) => validCount(age, 2, 11)) ||
@@ -129,7 +131,13 @@ export async function onRequestPost({
 
     const reference = "TTF-" + crypto.randomUUID().slice(0, 8).toUpperCase();
     const journey = hotel ? destination : origin + " → " + destination;
-    const service = hotel ? "Hotel" : range ? "Round trip" : "One way";
+    const service = vacation
+      ? "Vacation package"
+      : hotel
+        ? "Hotel"
+        : range
+          ? "Round trip"
+          : "One way";
     const rows = [
       ["Name", name.trim()],
       ["Contact via", method],
@@ -156,9 +164,8 @@ export async function onRequestPost({
           " infants",
       ],
       ...(children ? [["Child ages", childAges.join(", ")]] : []),
-      hotel
-        ? ["Rooms", String(rooms)]
-        : ["Cabin", cabinClassLabels[cabinClass] || "Economy"],
+      ...(includesStay ? [["Rooms", String(rooms)]] : []),
+      ...(!hotel ? [["Cabin", cabinClassLabels[cabinClass] || "Economy"]] : []),
       ["Dates flexible", flexible ? "Up to 3 days" : "No"],
       ...(notes ? [["Preferences", notes]] : []),
     ];
@@ -184,9 +191,6 @@ export async function onRequestPost({
     return Response.json({ success: true, reference });
   } catch (error) {
     console.error("Lead email failed", error);
-    return Response.json(
-      { error: "Unable to send enquiry" },
-      { status: 500 },
-    );
+    return Response.json({ error: "Unable to send enquiry" }, { status: 500 });
   }
 }
