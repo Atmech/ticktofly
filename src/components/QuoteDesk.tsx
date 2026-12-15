@@ -67,7 +67,7 @@ export default function QuoteDesk({
   const update = (patch: Partial<Contact>) => change({ ...contact, ...patch });
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const prompt = vacation
-    ? "Hotel preferences, activities, budget…"
+    ? "Hotel preferences, meal preferences, budget…"
     : hotel
       ? "Room type, accessibility, late arrival…"
       : group
@@ -102,7 +102,7 @@ export default function QuoteDesk({
             alt="Ticktofly"
           />
           {vacation
-            ? "Vacation package"
+            ? "Holiday package"
             : hotel
               ? "Hotel enquiry"
               : end
@@ -186,7 +186,7 @@ export default function QuoteDesk({
           <h2 id="panel-title">
             {hotel ? "Your stay in " + city : "Let’s get you to " + city}.
           </h2>
-          <p>Get a personal quote from our travel team.</p>
+          <p>Plan your trip from India with a personalised quote from our travel team.</p>
           <fieldset disabled={busy}>
             <label>
               Full name

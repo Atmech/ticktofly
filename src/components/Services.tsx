@@ -4,31 +4,31 @@ const experiences = [
   [
     "Luxury",
     "Somewhere just for you.",
-    "A private villa, a quiet beach and a transfer timed to your arrival. Tell us what would make the stay yours.",
+    "From a beach break in Goa to a villa in Bali, plan a stay around your budget, departure city and pace.",
     "1571896349842-33c89424de2d",
   ],
   [
     "Adventure",
     "Take the long way.",
-    "Build a trip around a trail, a dive or a wildlife tour. We’ll connect the flights, local guides and overnight stops.",
+    "From Himalayan trails to island dives, build an adventure within India or overseas. We’ll connect the flights, local guides and overnight stops.",
     "1682687220742-aba13b6e50ba",
   ],
   [
     "Culture",
     "Stay a little longer.",
-    "From neighbourhood food walks to temple visits, leave room for the people and places that make a city yours.",
+    "Explore India’s heritage cities or head overseas for food walks and temple visits. Share your food preferences and interests as we plan.",
     "1528181304800-259b08848526",
   ],
   [
     "Honeymoon",
     "Just the two of you.",
-    "Choose the pace, from a week by the water to a few days in each city. We’ll coordinate the stays and special requests.",
+    "From a Maldives escape to a European holiday, plan your honeymoon from India. We’ll coordinate the stays and special requests around your dates.",
     "1540541338287-41700207dee6",
   ],
   [
     "Corporate",
     "Everyone in the right place.",
-    "Share your meeting dates and departure cities. We’ll coordinate flights, hotels and transfers for the whole team.",
+    "Share your meeting dates and departure cities across India. We’ll coordinate domestic or international flights, hotels and transfers for the whole team.",
     "1517457373958-b7bdd4587205",
   ],
 ];

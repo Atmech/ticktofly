@@ -1,11 +1,11 @@
 const steps = [
   [
     "Tell us your plans",
-    "Pick your dates, destinations and who’s travelling. For a group or multi-city trip, call us to walk through the details.",
+    "Share your departure city in India, dates and who’s travelling. Planning around school holidays, a festival or a family visit? Tell us what matters.",
   ],
   [
     "Compare your options",
-    "Your concierge checks availability and calls you with prices, timings and alternatives.",
+    "Your travel expert checks flights and stays, then shares prices, timings and alternatives for your domestic or international trip.",
   ],
   [
     "Choose your trip",
@@ -13,6 +13,14 @@ const steps = [
   ],
 ];
 const questions = [
+  [
+    "Can I book domestic and international trips from India?",
+    "Yes. Share your Indian departure city and destination. We can help plan domestic breaks and international holidays, including flights, hotels and transfers.",
+  ],
+  [
+    "Can you plan a holiday for my family?",
+    "Share your children’s ages, preferred dates, room needs and any meal or accessibility preferences. We’ll use these details to find options for your family.",
+  ],
   [
     "Does a search reserve my trip?",
     "No. Choose your dates and request a quote. A concierge will contact you with options before you decide whether to book.",
@@ -31,7 +39,7 @@ const questions = [
   ],
   [
     "How do I speak to someone?",
-    "Call our sales team on (888) 225-8864 to plan a trip, or (475) 454-5043 for help with an existing one.",
+    "Request a callback with your +91 number and preferred time, or email info@ticktofly.com. You can also call our sales team on +1 888 225 8864 or support on +1 475 454 5043. International calling charges may apply.",
   ],
 ];
 export default function Expertise() {

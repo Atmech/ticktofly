@@ -7,7 +7,7 @@ export default function Footer() {
           <div>
             <Brand />
             <p>
-              Personal travel planning, from the first call to the flight home.
+              Personal travel planning for Indian travellers, from domestic breaks to holidays around the world.
             </p>
           </div>
           <nav aria-label="Explore Ticktofly">
@@ -18,8 +18,8 @@ export default function Footer() {
             <a href="#faq">FAQs</a>
           </nav>
           <address>
-            <a href="tel:+14754545043">Support · (475) 454-5043</a>
-            <a href="tel:+18882258864">Sales · (888) 225-8864</a>
+            <a href="tel:+14754545043">Support · +1 475 454 5043</a>
+            <a href="tel:+18882258864">Sales · +1 888 225 8864</a>
             <a href="mailto:info@ticktofly.com">info@ticktofly.com</a>
             <a href="https://www.instagram.com/ticktofly/">Instagram ↗</a>
           </address>

@@ -3,12 +3,12 @@ import { GLOBAL_AIRPORTS } from "@/data/globalAirports";
 import type { Plan } from "./Destinations";
 import { Plane } from "./Header";
 const routes = [
-  ["JFK", "CDG"],
-  ["LAX", "HND"],
-  ["ORD", "LHR"],
-  ["MIA", "BCN"],
-  ["SEA", "AMS"],
-  ["BOS", "FCO"],
+  ["BOM", "DXB"],
+  ["DEL", "LHR"],
+  ["BLR", "SIN"],
+  ["MAA", "BKK"],
+  ["HYD", "DEL"],
+  ["CCU", "BOM"],
 ];
 const city = (code: string) =>
   GLOBAL_AIRPORTS.find((a) => a.code === code)?.city;
@@ -18,7 +18,7 @@ export default function FlightRoutes({ plan }: { plan: Plan }) {
     <section className="routes block-space" id="routes">
       <div className="wrap">
         <div className="section-head">
-          <h2>Popular routes</h2>
+          <h2>Popular routes from India</h2>
           <button
             className="more"
             aria-expanded={all}

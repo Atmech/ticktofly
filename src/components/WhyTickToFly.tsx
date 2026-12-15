@@ -1,12 +1,12 @@
 const promises = [
   [
     "Hand-picked options",
-    "Flights and stays that fit your plans.",
+    "Domestic trips and holidays from India.",
     "M3 4h10l8 8-9 9-9-9z M8 8h.01 M10 13l2 2 4-4",
   ],
   [
     "A real travel expert",
-    "One person to plan the details with you.",
+    "Your departure city, budget and preferences.",
     "M3 13v-2a9 9 0 0 1 18 0v5q0 5-8 5 M3 12h4v6H5q-2 0-2-2z M21 12h-4v6h3 M12 21h-1",
   ],
   [

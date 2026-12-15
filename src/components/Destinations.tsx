@@ -60,7 +60,7 @@ export default function Destinations({ plan }: { plan: Plan }) {
   return (
     <section className="wrap block-space" id="destinations">
       <div className="section-head">
-        <h2>Where to next?</h2>
+        <h2>From India to your next getaway.</h2>
         <div className="switcher">
           {["Gallery", "Globe"].map((view, i) => (
             <button

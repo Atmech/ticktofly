@@ -139,7 +139,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
       } else if (from.code === destination)
         setFrom(
           to.code === destination
-            ? airport(destination === "LHR" ? "JFK" : "LHR")
+            ? airport(destination === "BOM" ? "DEL" : "BOM")
             : to,
         );
       setTo(place);
@@ -318,7 +318,7 @@ export default function Hero({ ref }: { ref?: Ref<BookingControls> }) {
               aria-pressed={vacation}
               onClick={() => setService("package")}
             >
-              Vacation Packages
+              Holiday Packages
             </button>
           </div>
           <div className="sky-fields">

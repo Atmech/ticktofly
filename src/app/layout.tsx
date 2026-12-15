@@ -22,12 +22,12 @@ export const metadata: Metadata = {
     shortcut: '/new_logo.jpeg',
     apple: '/new_logo.jpeg',
   },
-  title: "TickToFly Inc. | Where Every Journey Becomes a Tailored Adventure",
+  title: "TickToFly | Flights & Holidays for Indian Travellers",
   description:
-    "Specializing in vacation packages and complex itineraries, TickToFly offers travelers the freedom to explore the globe. Custom vacations, group travel coordination, and 24/7 VIP support.",
+    "Plan domestic trips and international holidays from India with TickToFly. Personalised flights, hotels, honeymoon packages, family holidays and group travel.",
   keywords: [
-    "travel agency",
-    "vacation packages",
+    "travel agency for Indian travellers",
+    "holiday packages from India",
     "luxury travel",
     "concierge service",
     "group travel",
@@ -36,11 +36,11 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "TickToFly Inc." }],
   openGraph: {
-    title: "TickToFly Inc. | Elite Travel. Personal Service.",
+    title: "TickToFly | Your Next Journey Starts in India",
     description:
-      "Where Every Journey Becomes a Tailored Adventure. Custom vacation packages, complex itinerary management, and 24/7 VIP support.",
+      "Flights, hotels and personalised holidays for Indian travellers. Plan a domestic getaway, honeymoon, family holiday or international trip from India.",
     type: "website",
-    locale: "en_US",
+    locale: "en_IN",
   },
 };
 
@@ -50,7 +50,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en-IN" className="scroll-smooth">
       <head>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=AW-17995180897"
